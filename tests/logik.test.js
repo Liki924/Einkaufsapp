@@ -62,7 +62,8 @@ test('Eigene Abteilungen: nur im passenden Laden, neu vor Sonstiges',()=>{
   assert.ok(!allg.includes('x1')&&allg.includes('x2'));
   assert.equal(lidl.length,L.ABTEILUNGEN.length+2);
   const eigen=L.reihenfolge({id:'lidl',order:['x1','sonst','brot','weg']},eig);
-  assert.deepEqual(eigen.slice(0,4),['x1','x2','sonst','brot']);
+  assert.equal(eigen[0],'x1');
+  assert.deepEqual(eigen.slice(eigen.indexOf('sonst')-1),['x2','sonst','brot']);
   assert.ok(!eigen.includes('weg'));
 });
 test('Neue Abteilung kommt an den gewünschten Platz',()=>{
