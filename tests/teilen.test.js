@@ -14,7 +14,7 @@ test('Geteilte Liste: nach Läden, in Laufrichtung, Allgemein zuletzt, leere Lä
   ])), `Einkaufsliste 21.12. – 27.12.
 
 Netto
-• 2x Eier 12 Pack, 1,99 € (Coupon ab 20 €)
+• 2x Eier 12 Pack, je 1,99 € (Coupon ab 20 €)
 • Brot
 
 Lidl

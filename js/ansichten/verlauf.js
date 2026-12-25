@@ -1,0 +1,13 @@
+import { kaufLaden, preisverlauf, zeigeEuro } from '../logik.js';
+import { esc, kopfzeile } from './teile.js';
+
+const datum = ts => { const d = new Date(ts); return `${d.getDate()}.${d.getMonth() + 1}.${String(d.getFullYear()).slice(2)}`; };
+
+export function verlauf(z) {
+  const { t } = z, name = a => z.laeden.find(l => l.id === kaufLaden(a))?.name ?? t('allgemein');
+  const waren = preisverlauf(z.artikel).sort((a, b) => a.eintraege[0].zeig.localeCompare(b.eintraege[0].zeig, z.sprache));
+  const anders = m => m === null ? '' : m === 0 ? t('preisGleich') : `${m > 0 ? '+' : '−'}${zeigeEuro(Math.abs(m))}`;
+  return `${kopfzeile(t, t('verlauf'))}${waren.length ? `<p class="hilf">${t('verlaufHilf')}</p>` : `<p class="hilf">${t('verlaufLeer')}</p>`}
+  ${waren.map(({ eintraege: [a, ...alt], mehr }) => `<details class="pv"><summary><i class="pf"></i><span><b>${esc(a.zeig)}</b>${a.zusatz ? `<small>${esc(a.zusatz)}</small>` : ''}</span><span class="pr"><b>${zeigeEuro(a.preis)}</b>${mehr === null ? '' : `<small>${anders(mehr)}</small>`}</span></summary>
+    <ul>${[a, ...alt].map(e => `<li><span>${datum(e.erlTs)}</span><span>${esc(name(e))}${e.art === 'normal' ? '' : `, ${t(e.art)}`}</span><b>${zeigeEuro(e.preis)}</b></li>`).join('')}</ul></details>`).join('')}`;
+}

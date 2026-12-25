@@ -4,7 +4,8 @@ import { uebersetze } from './sprachen/uebersetzer.js';
 import { oeffne } from './daten/speicher.js';
 import * as Liste from './ansichten/liste.js';
 import * as Einkauf from './ansichten/einkauf.js';
-import { abtWahl, bildFeld, formular } from './ansichten/formular.js';
+import { abtWahl, bildFeld, formular, preisPh, wegFrage } from './ansichten/formular.js';
+import { verlauf } from './ansichten/verlauf.js';
 import * as Einst from './ansichten/einstellungen.js';
 import { login, nichtFrei } from './ansichten/login.js';
 import { bildGross, esc } from './ansichten/teile.js';
@@ -169,16 +170,37 @@ dlg.addEventListener('keydown', e => {
   if (alle[nach]) sortiere(zeile.parentElement.dataset.liste, von, nach, nach);
 });
 
+// Abhaken und Zurücknehmen. Bei „Jede Woche“ gehört der Eintrag für die nächste Woche dazu.
+const naechste = () => L.plusWochen(L.montag(), 1);
+const nachfolger = a => { const n = finde(L.folgeId(a.id, naechste())); return n && !n.done ? n : null; };
+function legeNach(a, woche) {
+  const neu = L.folge(a, woche, Date.now());
+  // Schon von Hand für später eingetragen: Dann läuft es mit dem Eintrag weiter
+  const da = artikel.find(x => x.id !== a.id && !x.done && x.woche >= woche && x.laden === neu.laden && L.vergleich(x.name) === L.vergleich(a.name));
+  if (!da) speicher.setze(neu);
+  else if (!da.jede) speicher.setze({ ...da, jede: true });
+}
+function hakeAb(a, laden) {
+  speicher.setze(L.hakeAb(a, L.montag(), laden, Date.now()));
+  if (a.jede) legeNach(a, naechste());
+}
+function nimmZurueck(a) {
+  const n = nachfolger(a);
+  if (n) speicher.loesche(n.id);
+  speicher.setze(a);
+}
+
 const druecke = (feld, wert) => { for (const b of $('blatt').querySelectorAll(`[data-feld="${feld}"]`)) b.setAttribute('aria-pressed', b.dataset.id === wert); };
 // Kennt die App die Ware, ist die Abteilung vom letzten Mal ausgewählt, bis man selbst eine antippt
 function schlageVor() {
   const f = entwurf;
-  if (f.id || f.selbst) return;
+  if (f.id) return;
+  $('f-preis').placeholder = preisPh(t, L.letzterPreis($('f-name').value, f.laden, artikel));
+  if (f.selbst) return;
   f.abt = L.gemerkteAbt($('f-name').value, f.laden, artikel, reiheIn(f.laden));
   druecke('abt', f.abt);
 }
 
-const LEER = { preis: null, notiz: '', art: 'normal', abt: 'sonst', menge: 1, ab: null, aktiv: false, spontan: false, bild: null, done: false, erlWoche: null, erlLaden: null, erlTs: null };
 function trageEin(e) {
   e?.preventDefault();
   const f = entwurf, name = $('f-name').value.trim(), notiz = $('f-notiz').value.trim(), sagt = $('f-sagt');
@@ -195,14 +217,18 @@ function trageEin(e) {
   if (f.bildLaeuft) return melde('bildLaedt', false);
   const altesBild = finde(f.id)?.bild, bild = f.bildNeu ? neuesBild(f.bildNeu) : f.bild ?? null;
   if (altesBild && altesBild !== bild) speicher.loescheBild(altesBild);
-  const coupon = { ...L.couponTeil(art, ab, f.aktiv === 'ja'), bild };
+  const coupon = { ...L.couponTeil(art, ab, f.aktiv === 'ja'), bild }, jede = $('f-jede').checked;
 
   if (f.id) {
     const alt = finde(f.id);
-    if (alt) speicher.setze({ ...alt, ...coupon, name, preis, notiz, art, abt: abteilung, woche, menge: f.menge, laden: f.laden });
+    if (alt) {
+      const neu = { ...alt, ...coupon, name, preis, notiz, art, abt: abteilung, woche, menge: f.menge, laden: f.laden, jede, heimat: alt.laden === f.laden ? alt.heimat ?? null : null };
+      speicher.setze(neu);
+      if (alt.done && jede !== !!alt.jede) { const n = nachfolger(alt); if (jede) legeNach(neu, naechste()); else if (n) speicher.loesche(n.id); }
+    }
     return zu();
   }
-  speicher.setze({ ...LEER, ...coupon, id: neueId(), name, preis, notiz, art, abt: abteilung, woche, menge: f.menge, laden: f.laden, von: geraet.name, ts: Date.now() });
+  speicher.setze({ ...L.LEER, ...coupon, id: neueId(), name, preis, notiz, art, abt: abteilung, woche, menge: f.menge, laden: f.laden, jede, von: geraet.name, ts: Date.now() });
   meldeOben(t('hinzugefuegt', { n: f.menge, x: name }));
   // Für die nächste Ware ist alles wieder leer
   Object.assign(f, { abt: null, selbst: false, art: 'normal', aktiv: 'nein' });
@@ -214,6 +240,8 @@ function trageEin(e) {
   zeigeBildFeld();
   $('f-menge').textContent = 1;
   $('f-name').value = $('f-preis').value = $('f-notiz').value = $('f-ab').value = '';
+  $('f-jede').checked = false;
+  $('f-preis').placeholder = t('preisPh');
   sagt.textContent = '';
   $('f-name').focus();
 }
@@ -238,10 +266,11 @@ function spontanRein(e, imWagen = true) {
   const schon = Einkauf.lage(zustand()).offen.find(a => a.name.toLowerCase() === name.toLowerCase());
   if (schon) {
     if (!imWagen) return sag(t('doppelt', { x: name }));
-    speicher.setze(L.hakeAb(finde(schon.id), jetzt, laden, Date.now()));
-    return sag(t('imWagenM', { x: name }), () => speicher.setze(L.machAuf(finde(schon.id))));
+    const a = finde(schon.id);
+    hakeAb(a, laden);
+    return sag(t('imWagenM', { x: name }), () => nimmZurueck(a));
   }
-  const neu = { ...LEER, id: neueId(), name, laden, abt: L.gemerkteAbt(name, laden, artikel, reiheIn(laden)) ?? 'sonst', woche: jetzt, von: geraet.name, ts: Date.now(), spontan: true };
+  const neu = { ...L.LEER, id: neueId(), name, laden, abt: L.gemerkteAbt(name, laden, artikel, reiheIn(laden)) ?? 'sonst', woche: jetzt, von: geraet.name, ts: Date.now(), spontan: true };
   speicher.setze(imWagen ? L.hakeAb(neu, jetzt, laden, Date.now()) : neu);
   sag(t(imWagen ? 'imWagenM' : 'aufListeM', { x: name }), () => speicher.loesche(neu.id));
 }
@@ -280,14 +309,29 @@ function abteilungNennen(e) {
   blatt(Einst.ladenSeite(zustand(), ladenMit(laden)));
 }
 
+// dazu: Eintrag, der dafür entstanden ist. mit: Eintrag, der mit gelöscht wurde. „Rückgängig“ dreht beides um.
+function loesche(a, meldung = 'geloescht', dazu, mit) {
+  const daten = bilder.get(a?.bild);
+  zu();
+  if (!a) return;
+  speicher.loesche(a.id);
+  if (a.bild) speicher.loescheBild(a.bild);
+  sag(t(meldung, { x: zeigName(a) }), () => {
+    if (dazu && finde(dazu)) speicher.loesche(dazu);
+    if (mit) speicher.setze(mit);
+    if (daten) speicher.setzeBild(a.bild, daten);
+    speicher.setze(a);
+  });
+}
+
 // Kurz zeigen, dass der Haken sitzt, bevor die Zeile verschwindet. Gespeichert ist sofort.
 let pause = 0;
 function inDenWagen(a) {
   document.querySelector(`.ware[data-id="${CSS.escape(a.id)}"]`)?.classList.add('drin');
   clearTimeout(pause);
   pause = setTimeout(() => { pause = 0; zeige(); }, 600);
-  speicher.setze(L.hakeAb(a, L.montag(), geraet.einkauf.laden, Date.now()));
-  sag(t('imWagenM', { x: zeigName(a) }), () => speicher.setze(a), 4000);
+  hakeAb(a, geraet.einkauf.laden);
+  sag(t('imWagenM', { x: zeigName(a) }), () => nimmZurueck(a), 4000);
 }
 
 // Wechselt den Bildschirm im Einkauf. Ist nichts mehr zu klären, geht es von selbst zur Kasse.
@@ -301,7 +345,7 @@ function schritt(neu) {
   scrollTo(0, 0);
 }
 function zurueck(id, a) {
-  if (a) speicher.setze(a);
+  if (a) nimmZurueck(a);
   if (geraet.einkauf) schritt({ schritt: 'klaeren', geklaert: (geraet.einkauf.geklaert ?? []).filter(x => x !== id) });
 }
 
@@ -319,13 +363,13 @@ const AKTION = {
   woche(d) { ansicht = d.id; zeige(); scrollTo(0, 0); },
   klapp(d) { merke({ offen: { ...geraet.offen, [d.id]: event.target.closest('button').getAttribute('aria-expanded') !== 'true' } }); zeige(); },
   neu(d) {
-    entwurf = { laden: d.id, selbst: !!d.abt, abt: d.abt ?? null, name: '', preis: '', notiz: '', menge: 1, art: 'normal', ab: '', aktiv: 'nein', wann: geraet.einkauf ? 'diese' : ansicht };
+    entwurf = { laden: d.id, selbst: !!d.abt, abt: d.abt ?? null, name: '', preis: '', notiz: '', menge: 1, art: 'normal', ab: '', aktiv: 'nein', wann: geraet.einkauf ? 'diese' : ansicht, jede: false };
     blatt(formular(zustand(), entwurf));
     $('f-name').focus();
   },
   aendern(d) {
     const a = finde(d.id);
-    entwurf = { ...a, laden: L.ladenVon(a, laeden), ab: a.ab ? L.zeigeEuro(a.ab) : '', preis: a.preis ? L.zeigeEuro(a.preis) : '', aktiv: a.aktiv ? 'ja' : 'nein', wann: a.woche > L.montag() ? 'naechste' : 'diese' };
+    entwurf = { ...a, zeig: zeigName(a), zuletzt: L.letzterPreis(a.name, L.ladenVon(a, laeden), artikel), laden: L.ladenVon(a, laeden), ab: a.ab ? L.zeigeEuro(a.ab) : '', preis: a.preis ? L.zeigeEuro(a.preis) : '', aktiv: a.aktiv ? 'ja' : 'nein', wann: a.woche > L.montag() ? 'naechste' : 'diese' };
     blatt(formular(zustand(), entwurf));
   },
   setz(d) {
@@ -333,7 +377,7 @@ const AKTION = {
     if (d.feld === 'abt') entwurf.selbst = true;
     druecke(d.feld, d.id);
     if (d.feld === 'art') $('f-coupon').hidden = !L.brauchtApp(d.id);
-    if (d.feld === 'laden') { $('f-rabatt').hidden = d.id === 'allgemein'; $('f-abt').innerHTML = abtWahl(zustand(), entwurf); }
+    if (d.feld === 'laden') { $('f-preis').placeholder = preisPh(t, L.letzterPreis($('f-name').value, d.id, artikel)); $('f-rabatt').hidden = d.id === 'allgemein'; $('f-abt').innerHTML = abtWahl(zustand(), entwurf); }
   },
   abtneu() {
     $('f-abt').querySelector('.leer').outerHTML = `<div class="bwf voll"><input id="f-neu" maxlength="40" autocomplete="off" aria-label="${t('abtName')}" placeholder="${esc(t('abtPh'))}"><button type="button" class="main" data-a="abtsetz">${t('eintragen')}</button></div>`;
@@ -356,13 +400,21 @@ const AKTION = {
     if (!etwas()) zu();
   },
   weg() {
-    const a = finde(entwurf.id), daten = bilder.get(a?.bild);
-    zu();
-    if (!a) return;
-    speicher.loesche(a.id);
-    if (a.bild) speicher.loescheBild(a.bild);
-    sag(t('geloescht', { x: zeigName(a) }), () => { if (daten) speicher.setzeBild(a.bild, daten); speicher.setze(a); });
+    const a = finde(entwurf.id);
+    if (!a?.jede) return loesche(a);
+    $('blatt').querySelector('.fest').innerHTML = wegFrage(t, entwurf);
+    $('blatt').querySelector('.frage button').focus();
   },
+  // Abgehaktes hat den Eintrag für die nächste Woche schon. Sonst entsteht er jetzt, eine Woche nach dem gelöschten.
+  wegeinmal() {
+    const a = finde(entwurf.id);
+    if (!a || a.done) return loesche(a);
+    const heute = L.montag(), woche = L.plusWochen(a.woche > heute ? a.woche : heute, 1);
+    legeNach(a, woche);
+    loesche(a, 'ausgelassen', L.folgeId(a.id, woche));
+  },
+  wegimmer() { const a = finde(entwurf.id), n = a && nachfolger(a); if (n) speicher.loesche(n.id); loesche(a, 'geloescht', null, n); },
+  verlauf() { blatt(verlauf(zustand())); },
   bild(d) { blatt(bildGross(t, mitAnzeige(finde(d.id)))); },
   bildweg() { entwurf.bild = entwurf.bildNeu = null; zeigeBildFeld(); },
   hake(d) {
@@ -370,7 +422,9 @@ const AKTION = {
     if (geraet.einkauf && !a.done) return inDenWagen(a);
     // Doppelt getippt: Die Zeile ist schon abgehakt, steht aber noch oben
     if (geraet.einkauf && !event.target.closest('.wagen')) return;
-    speicher.setze(a.done ? L.machAuf(a) : L.hakeAb(a, L.montag(), null, Date.now()));
+    if (!a.done) return hakeAb(a, null);
+    // Ohne Nachfolger wurde „Jede Woche“ inzwischen beendet oder läuft mit einem anderen Eintrag weiter
+    nimmZurueck({ ...L.machAuf(a), jede: !!nachfolger(a)?.jede });
   },
 
   start() { blatt(Einkauf.ladenWahl(zustand())); },
@@ -380,7 +434,7 @@ const AKTION = {
   spontanspaeter() { spontanRein(null, false); },
   zurkasse() { schritt({ schritt: 'klaeren', geklaert: [] }); },
   zurliste() { schritt({ schritt: null, geklaert: [], woanders: null }); },
-  dochda(d) { const a = finde(d.id); speicher.setze(L.hakeAb(a, L.montag(), geraet.einkauf.laden, Date.now())); schritt({}); sag(t('imWagenM', { x: zeigName(a) }), () => zurueck(d.id, a)); },
+  dochda(d) { const a = finde(d.id); hakeAb(a, geraet.einkauf.laden); schritt({}); sag(t('imWagenM', { x: zeigName(a) }), () => zurueck(d.id, a)); },
   vergessen(d) { schritt({ geklaert: [...geraet.einkauf.geklaert, d.id] }); sag(t('vergessenM', { x: zeigName(finde(d.id)) }), () => zurueck(d.id)); },
   restlassen() { schritt({ geklaert: artikel.map(a => a.id) }); },
   nichtda(d) { schritt({ woanders: d.id }); },

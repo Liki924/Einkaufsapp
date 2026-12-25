@@ -18,7 +18,7 @@ export function teilText(z) {
   const { t } = z, offen = artikelDerWoche(z.artikel, z.ansicht, z.jetzt).filter(a => !a.done);
   const punkt = a => {
     const rabatt = a.art === 'normal' ? '' : ` (${t(a.art)}${abWert(t, a)}${istAlt(a, z.jetzt) ? `, ${t('alt')}` : ''})`;
-    return `• ${a.menge > 1 ? `${a.menge}x ` : ''}${[a.zeig, a.zusatz, preisUndNotiz(a)].filter(Boolean).join(', ')}${rabatt}`;
+    return `• ${a.menge > 1 ? `${a.menge}x ` : ''}${[a.zeig, a.zusatz, preisUndNotiz(t, a)].filter(Boolean).join(', ')}${rabatt}`;
   };
   const teile = [...z.laeden, { id: 'allgemein', name: t('allgemein') }].map(l => {
     const hier = gruppiere(offen.filter(a => ladenVon(a, z.laeden) === l.id), reihenfolge(l, z.abteilungen)).flatMap(([, liste]) => liste);
@@ -39,8 +39,8 @@ export function liste(z) {
     ${auf ? `<div class="in-b">${gruppiere(hier, reihenfolge(laden, z.abteilungen)).map(([abt, l]) => `<div class="abt"><h3>${esc(z.abt(abt))}</h3><button data-a="neu" data-id="${id}" data-abt="${abt}" aria-label="${plusText}, ${esc(z.abt(abt))}">${PLUS}</button></div>${l.map(a => zeile(t, a, { haken: diese, alt: istAlt(a, z.jetzt) })).join('')}`).join('')
       || `<button class="link" data-a="neu" data-id="${id}">${plusText}</button>`}</div>` : ''}</section>`;
   };
-  return `${diese && offen.length ? `<button class="main go" data-a="start">${t('start')}</button>` : ''}
+  return `${diese && offen.length ? `<button class="main" data-a="start">${t('start')}</button>` : ''}
   ${bereich({ id: 'allgemein' }, t('allgemein'))}${z.laeden.map(l => bereich(l, l.name)).join('')}
-  <button class="link neu" data-a="neuladen">${t('neuLaden')}</button>
+  <button class="link neu" data-a="neuladen">${t('neuLaden')}</button><br><button class="link neu" data-a="verlauf">${t('verlauf')}</button>
   ${fertig.length ? `<details class="erl" id="erl" ${z.offen._erl ? 'open' : ''}><summary><i class="pf"></i>${t('erledigt')} (${fertig.length})</summary>${fertig.map(a => zeile(t, a, { haken: diese })).join('')}</details>` : ''}`;
 }

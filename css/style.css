@@ -1,4 +1,4 @@
-/* Farben aus dem Logo: Dunkelgrün als Grundton, helles Grün nur für den Einkauf, Gelb nur für Coupon und Angebot. */
+/* Farben aus dem Logo: Dunkelgrün für Flächen und Auswahl, Lime für den nächsten Schritt, Gelb nur für Coupon und Angebot. */
 :root{color-scheme:light dark;--bg:light-dark(#fff,#0c1410);--ink:light-dark(#10211a,#eef6f1);--soft:light-dark(#52645b,#a6b8ae);--line:light-dark(#d9e3dd,#2a3a32);--key:light-dark(#eaf2ed,#1d2b24);--grund:light-dark(#013525,#0b3d2b);--akz:light-dark(#00543a,var(--lime));--yel:#ffd02e;--lime:#8cf63f;--ok:#1c7a43;--red:light-dark(#b3171e,#ff8a8c)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
@@ -33,8 +33,7 @@ h1{font-size:clamp(25px,7.8vw,34px);overflow-wrap:anywhere}
 .top.stand{padding-bottom:16px}
 
 /* Knöpfe */
-.main{display:block;width:100%;min-height:54px;border-radius:12px;background:var(--grund);color:#fff;font-weight:600;padding:0 14px}
-.go{background:var(--ok)}
+.main{display:block;width:100%;min-height:54px;border-radius:12px;background:var(--lime);color:#10211a;font-weight:600;padding:0 14px}
 .sec{background:var(--key);color:var(--ink)}
 .link{color:var(--soft);font-size:16px;text-decoration:underline;text-underline-offset:3px}
 .link.rot{color:var(--red)}
@@ -60,11 +59,11 @@ h1{font-size:clamp(25px,7.8vw,34px);overflow-wrap:anywhere}
 .chk svg{width:20px;height:20px;color:#fff;visibility:hidden}
 .done .chk i{background:var(--ok);box-shadow:none}.done .chk svg{visibility:visible}
 .txt{flex:1;text-align:start;padding:8px 0;line-height:1.25}
-.txt b{font-size:19px;font-weight:600;overflow-wrap:anywhere}
+.txt b{font-size:19px;font-weight:600;hyphens:auto;-webkit-hyphens:auto;overflow-wrap:anywhere}
 .txt .mg{font-weight:700;color:var(--akz);white-space:nowrap}
 .txt small{display:block;color:var(--soft);font-size:15px;margin-top:2px;overflow-wrap:anywhere}
 .done .txt b{text-decoration:line-through;font-weight:500;color:var(--soft)}
-.tag{flex:none;max-width:42%;font-size:15px;line-height:1.2;font-weight:700;background:var(--yel);color:#10211a;padding:6px 10px;border-radius:4px}
+.tag{display:table;max-width:100%;margin:4px 0 3px;font-size:15px;line-height:1.2;font-weight:700;background:var(--yel);color:#10211a;padding:6px 10px;border-radius:4px}
 .tag.coupon,.tag.gratis{border:2px dashed #10211a;padding:4px 8px}
 .tag.alt{background:none;color:var(--soft);font-weight:500;border-color:var(--soft);box-shadow:none}
 details.erl{margin-top:12px}details.erl summary{min-height:48px;display:flex;align-items:center;gap:10px;cursor:pointer;color:var(--soft);font-weight:600;list-style:none}
@@ -99,7 +98,7 @@ section:not(.wagen) .ware.drin{background:light-dark(#dff2e6,#16331f)}
 .satz{font-size:23px;line-height:1.3;font-weight:600;margin-top:20px}
 .antwort{display:block;width:100%;min-height:76px;margin-top:10px;padding:10px 18px;border-radius:14px;background:var(--key);font-size:23px;font-weight:600;line-height:1.2;text-align:start;overflow-wrap:anywhere}
 .antwort small{display:block;font-size:17px;font-weight:500;color:var(--soft);margin-top:2px}
-.antwort.gut{background:var(--ok);color:#fff}
+.antwort.gut{background:var(--lime);color:#10211a}
 .danach{margin-top:22px;color:var(--soft);font-size:17px;overflow-wrap:anywhere}
 .einkauf #haupt .link{min-height:52px;font-size:18px}
 .bon{margin-bottom:6px;background:var(--yel);color:#10211a;border:3px dashed #10211a;border-radius:6px;padding:20px;margin-top:14px}
@@ -132,13 +131,20 @@ input,select{display:block;width:100%;min-height:52px;margin-top:6px;padding:0 1
 .wahl button{min-height:46px;padding:4px 14px;border-radius:10px;background:var(--key);font-weight:600;font-size:16px}
 .wahl [aria-pressed=true]{background:var(--grund);color:#fff;box-shadow:0 0 0 2px var(--akz)}
 .gleich{display:grid;grid-auto-flow:column;grid-auto-columns:1fr}.gleich button{padding-inline:4px}
-.men{display:flex;align-items:center;gap:6px;margin-top:6px}.men button{width:56px;min-height:52px;border-radius:10px;background:var(--key);font-size:28px;line-height:1}.men output{min-width:56px;text-align:center;font-size:26px;font-weight:700}
-.sagt{min-height:24px;margin-top:12px;color:var(--ink);font-weight:600}.sagt.f{color:var(--red)}
+.mp{display:grid;grid-template-columns:auto minmax(0,1fr);gap:16px}
+.men{display:flex;align-items:center;gap:4px;margin-top:6px}.men button{width:52px;min-height:52px;border-radius:10px;background:var(--key);font-size:28px;line-height:1}.men output{min-width:44px;text-align:center;font-size:26px;font-weight:700}
+#f-preis::placeholder{font-size:16px}
+@media (max-width:350px){.mp{gap:10px}.men{gap:2px}.men button{width:44px}.men output{min-width:32px}#f-preis{padding:0 8px}#f-preis::placeholder{font-size:15px}}
+.sagt{min-height:24px;margin-top:12px;color:var(--ink);font-weight:600}.sagt.f{color:var(--red)}.fest .sagt{min-height:0;margin:0}.fest .sagt:not(:empty){margin:8px 0}
 .unten{display:grid;grid-template-columns:2fr 1fr;gap:8px;margin-top:8px}
 .fest{position:sticky;bottom:0;background:var(--bg);margin:0 -16px;padding:4px 16px 8px;border-top:1px solid var(--line)}
 .fest .main{transition:background .15s,color .15s}
-/* Sobald bei „Was?“ etwas steht, leuchtet der Knopf */
-#f-name:not(:placeholder-shown)~.fest .main:not(.sec){background:var(--lime);color:#10211a}
+/* Eintragen leuchtet erst, wenn bei „Was?“ etwas steht */
+#f-name:placeholder-shown~.fest .main{background:var(--key);color:var(--ink)}
+.jede{display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:52px}.jede small,.pv small{display:block;color:var(--soft);font-size:15px;font-weight:500}
+.jede input{appearance:none;-webkit-appearance:none;flex:none;position:relative;width:56px;height:34px;min-height:0;margin:0;padding:0;border-radius:17px;background:var(--key);cursor:pointer}
+.jede input::after{content:"";position:absolute;top:3px;left:3px;width:25px;height:25px;border-radius:50%;background:var(--soft);transition:transform .15s}
+.jede input:checked{background:var(--ok);border-color:var(--ok)}.jede input:checked::after{background:#fff;transform:translateX(22px)}
 .lw{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;min-height:64px;padding:8px 16px;margin-top:8px;border-radius:12px;background:var(--key);text-align:start;font-weight:600;font-size:20px;overflow-wrap:anywhere}
 .lw small{flex:none;font-size:15px;font-weight:500;color:var(--soft);text-align:end}
 #blatt section{border-top:1px solid var(--line);margin-top:22px}
@@ -150,7 +156,10 @@ input,select{display:block;width:100%;min-height:52px;margin-top:6px;padding:0 1
 .sortier{position:relative}.sortier .ord{position:relative;background:var(--bg);transition:transform .15s}
 .sortier .zieht{z-index:1;transition:none;margin-inline:-10px;padding-inline:10px;border-radius:10px;border-color:transparent;background:var(--grund);color:#fff;box-shadow:0 8px 24px #0006}.zieht .griff,.zieht small{color:#fff}
 .bwf{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:end;margin-top:12px}.bwf .main{width:auto;min-height:52px}
-.frage{margin-top:16px;padding:14px;border:2px solid var(--red);border-radius:12px}.frage .unten{grid-template-columns:1fr 1fr;margin-top:12px}
+.frage{margin-top:16px;padding:14px;border:2px solid var(--red);border-radius:12px}.frage .unten{grid-template-columns:1fr 1fr;margin-top:12px}.frage .main:not(.sec),#f-name~.fest .frage .main{background:#b3171e;color:#fff}
+.pv{border-bottom:1px solid var(--line)}.pv summary{display:flex;align-items:center;gap:10px;min-height:60px;padding:8px 0;cursor:pointer;list-style:none}.pv summary::-webkit-details-marker{display:none}
+.pv summary>span:nth-child(2){flex:1;overflow-wrap:anywhere}.pv b{font-weight:600}.pv .pr{flex:none;text-align:end}.pv[open] .pf{transform:rotate(45deg) translate(-2px,-2px)}
+.pv ul{list-style:none;margin:0;padding:0 0 12px 25px}.pv li{display:grid;grid-template-columns:76px minmax(0,1fr) auto;gap:8px;padding:5px 0;font-size:16px}.pv li,.pr{font-variant-numeric:tabular-nums}
 .login{max-width:420px;margin:auto}.login .main{margin-top:20px}
 .wahl .leer{background:none;box-shadow:inset 0 0 0 1.5px var(--soft)}.wahl .voll{flex:1 0 100%;margin-top:0}.wahl .voll input{margin-top:0}.wahl .voll .main{padding:4px 16px}
 .ord small{display:block;color:var(--soft);font-size:14px;font-weight:500}

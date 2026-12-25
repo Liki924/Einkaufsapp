@@ -14,11 +14,11 @@ export const bildGross = (t, a) => `${kopfzeile(t, a.zeig)}<img class="gross-bil
 
 // opt: {haken, alt}
 export function zeile(t, a, opt) {
-  const info = [a.zusatz, preisUndNotiz(a), brauchtApp(a.art) && !a.aktiv && !a.done && t('nichtAktiv'), a.von && t('von', { x: a.von })].filter(Boolean).join(', ');
+  const info = [a.zusatz, preisUndNotiz(t, a), a.jede && t('jedeKlein'), a.von && t('von', { x: a.von })].filter(Boolean).join(', ');
   const tag = a.art !== 'normal'
-    ? `<span class="tag ${a.art} ${opt.alt ? 'alt' : ''}">${t(a.art)}${abWert(t, a)}${opt.alt ? `, ${t('alt')}` : ''}</span>`
+    ? `<span class="tag ${a.art} ${opt.alt ? 'alt' : ''}">${t(a.art)}${abWert(t, a)}${opt.alt ? `, ${t('alt')}` : brauchtApp(a.art) && !a.aktiv && !a.done ? `, ${t('nichtAktiv')}` : ''}</span>`
     : '';
   const id = esc(a.id), n = esc(a.zeig);
   return `<div class="row ${a.done ? 'done' : ''}">${opt.haken ? `<button class="chk" data-a="hake" data-id="${id}" aria-label="${t(a.done ? 'zurueck' : 'abhaken', { x: n })}"><i>${HAKEN}</i></button>` : ''}
-  <button class="txt" data-a="aendern" data-id="${id}"><b>${n}</b>${a.menge > 1 ? ` <span class="mg">${esc(a.menge)}×</span>` : ''}${info ? `<small>${esc(info)}</small>` : ''}</button>${tag}${bildKnopf(t, a)}</div>`;
+  <button class="txt" data-a="aendern" data-id="${id}"><b>${n}</b>${a.menge > 1 ? ` <span class="mg">${esc(a.menge)}×</span>` : ''}${tag}${info ? `<small>${esc(info)}</small>` : ''}</button>${bildKnopf(t, a)}</div>`;
 }

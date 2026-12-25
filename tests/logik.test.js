@@ -126,9 +126,9 @@ test('Login-Fehler bekommen die passende Meldung',()=>{
   for(const c of ['auth/operation-not-allowed','auth/internal-error',undefined])assert.equal(L.loginFehler(c),'loginAus',c);
 });
 test('Preis: eigener Betrag neben der Notiz',()=>{
-  assert.equal(L.preisUndNotiz(a({preis:1.99,notiz:'2 für 3 €'})),'1,99 €, 2 für 3 €');
-  assert.equal(L.preisUndNotiz(a({preis:2})),'2 €');
-  assert.equal(L.preisUndNotiz(a({notiz:'große Packung'})),'große Packung'); // Einträge von früher haben keinen Preis
+  assert.equal(L.preisUndNotiz(k=>k,a({preis:1.99,notiz:'2 für 3 €'})),'1,99 €, 2 für 3 €');
+  assert.equal(L.preisUndNotiz(k=>k,a({preis:2})),'2 €');
+  assert.equal(L.preisUndNotiz(k=>k,a({notiz:'große Packung'})),'große Packung'); // Einträge von früher haben keinen Preis
   // Rabattpreis gilt nur im alten Laden, ein normaler Preis bleibt stehen
   assert.equal(L.verlege(a({art:'angebot',preis:0.99}),'netto','lidl',5).preis,null);
   assert.equal(L.verlege(a({preis:0.99}),'netto','lidl',5).preis,0.99);

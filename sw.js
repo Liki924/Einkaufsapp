@@ -1,10 +1,10 @@
 // Offline-Betrieb. Bei jeder Änderung an der App VERSION hochzählen, sonst merken die Handys nichts davon.
-const VERSION = 'einkaufsliste-7';
+const VERSION = 'einkaufsliste-8';
 const FIREBASE = 'einkaufsliste-firebase';
 const DATEIEN = [
   './', 'index.html', 'manifest.json', 'css/style.css', 'icons/icon-180.png', 'icons/icon-512.png',
   'js/app.js', 'js/bild.js', 'js/config.js', 'js/logik.js', 'js/ziehen.js',
-  'js/ansichten/einkauf.js', 'js/ansichten/einstellungen.js', 'js/ansichten/formular.js', 'js/ansichten/liste.js', 'js/ansichten/login.js', 'js/ansichten/teile.js',
+  'js/ansichten/einkauf.js', 'js/ansichten/einstellungen.js', 'js/ansichten/formular.js', 'js/ansichten/liste.js', 'js/ansichten/login.js', 'js/ansichten/teile.js', 'js/ansichten/verlauf.js',
   'js/daten/bilder-lokal.js', 'js/daten/firebase.js', 'js/daten/speicher.js',
   'js/sprachen/de.js', 'js/sprachen/index.js', 'js/sprachen/sq.js', 'js/sprachen/uebersetzer.js', 'js/sprachen/woerter.js'
 ];

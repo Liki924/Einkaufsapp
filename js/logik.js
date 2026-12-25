@@ -3,6 +3,7 @@
 // Reihenfolge = Standardweg durch den Laden. Die ids stehen in den Daten: nicht umbenennen.
 export const ABTEILUNGEN = ['obst', 'brot', 'fruehstueck', 'backen', 'grund', 'gewuerz', 'fleisch', 'kuehl', 'tiefkuehl', 'suess', 'getraenke', 'drogerie', 'haushalt', 'nonfood', 'sonst'];
 export const ARTEN = ['normal', 'angebot', 'coupon', 'gratis'];
+export const LEER = { preis: null, notiz: '', art: 'normal', abt: 'sonst', menge: 1, ab: null, aktiv: false, spontan: false, jede: false, heimat: null, bild: null, done: false, erlWoche: null, erlLaden: null, erlTs: null };
 export const START_LAEDEN = ['Netto', 'Lidl', 'Aldi', 'Kaufland'].map(name => ({ id: name.toLowerCase(), name, app: name === 'Lidl' ? 'Lidl Plus' : '' }));
 
 // Coupon und Gratis laufen über die App des Ladens: vorher aktivieren, an der Kasse vorzeigen
@@ -29,7 +30,8 @@ export function leseEuro(text) {
 }
 export const zeigeEuro = n => `${Number.isInteger(n) ? n : n.toFixed(2).replace('.', ',')} €`;
 
-export const preisUndNotiz = a => [a.preis && zeigeEuro(a.preis), a.notiz].filter(Boolean).join(', ');
+// Der Preis gilt pro Stück
+export const preisUndNotiz = (t, a) => [a.preis && (a.menge > 1 ? t('je', { x: zeigeEuro(a.preis) }) : zeigeEuro(a.preis)), a.notiz].filter(Boolean).join(', ');
 
 const zwei = n => String(n).padStart(2, '0');
 const alsText = d => `${d.getFullYear()}-${zwei(d.getMonth() + 1)}-${zwei(d.getDate())}`;
@@ -47,7 +49,7 @@ export function plusWochen(woche, n) {
 // Der Wochenwechsel wird beim Lesen berechnet. So muss montags niemand etwas umschreiben.
 export function artikelDerWoche(artikel, ansicht, jetzt) {
   const liste = ansicht === 'naechste'
-    ? artikel.filter(a => a.woche > jetzt)
+    ? artikel.filter(a => a.woche === plusWochen(jetzt, 1))
     : artikel.filter(a => a.woche <= jetzt && (!a.done || a.erlWoche === jetzt));
   return liste.sort((a, b) => a.ts - b.ts);
 }
@@ -76,7 +78,7 @@ export function gruppiere(artikel, order) {
 }
 
 // Das Gedächtnis sind die alten Einträge selbst: erst dieser Laden, sonst irgendeiner, jeweils der neueste.
-const vergleich = s => s.trim().toLowerCase().replace(/\s+/g, ' ');
+export const vergleich = s => s.trim().toLowerCase().replace(/\s+/g, ' ');
 export function gemerkteAbt(name, ladenId, artikel, erlaubt) {
   const n = vergleich(name);
   if (!n) return null;
@@ -89,10 +91,31 @@ export const ladenVon = (a, laeden) => laeden.some(l => l.id === a.laden) ? a.la
 export const einkaufsArtikel = (artikel, ladenId, start = Infinity) => artikel.filter(a =>
   (a.laden === ladenId || a.laden === 'allgemein') && !(a.nichtIn === ladenId && a.nichtTs >= start));
 // Hier ausverkauft: Rabatt und Notiz dazu galten nur in diesem Laden
-export const verlege = (a, nach, hier, ts) => ({ ...a, laden: nach, art: 'normal', notiz: a.art === 'normal' ? a.notiz : '', preis: a.art === 'normal' ? a.preis ?? null : null, ab: null, aktiv: false, nichtIn: hier, nichtTs: ts });
+export const verlege = (a, nach, hier, ts) => ({ ...a, laden: nach, art: 'normal', notiz: a.art === 'normal' ? a.notiz : '', preis: a.art === 'normal' ? a.preis ?? null : null, ab: null, aktiv: false, heimat: a.jede ? a.heimat ?? a.laden : null, nichtIn: hier, nichtTs: ts });
 
 export const hakeAb = (a, jetzt, ladenId, ts) => ({ ...a, done: true, erlWoche: jetzt, erlLaden: ladenId, erlTs: ts });
 export const machAuf = a => ({ ...a, done: false, erlWoche: null, erlLaden: null, erlTs: null });
+
+// Was jede Woche gebraucht wird, bekommt beim Abhaken gleich den Eintrag für die nächste Woche. So muss montags kein Handy etwas anlegen.
+// Die id ergibt sich aus der alten: Haken beide Handys dasselbe ab, entsteht trotzdem nur ein Eintrag.
+export function folgeId(id, woche) {
+  const neu = `${id.replace(/_\d{4}-\d\d-\d\d$/, '')}_${woche}`;
+  return neu === id ? `${id}_${woche}` : neu;
+}
+export const folge = (a, woche, ts) => ({ ...LEER, id: folgeId(a.id, woche), name: a.name, laden: a.heimat ?? a.laden, abt: a.abt, menge: a.menge, notiz: a.art === 'normal' ? a.notiz : '', von: a.von ?? '', jede: true, woche, ts });
+
+export const kaufLaden = a => a.erlLaden ?? a.laden;
+const kaeufe = artikel => artikel.filter(a => a.done && a.preis).sort((a, b) => b.erlTs - a.erlTs);
+// Je Ware alle bezahlten Preise. mehr: Unterschied zum Kauf davor, null beim ersten
+export function preisverlauf(artikel) {
+  const waren = new Map();
+  for (const a of kaeufe(artikel)) waren.set(vergleich(a.name), [...waren.get(vergleich(a.name)) ?? [], a]);
+  return [...waren.values()].map(eintraege => ({ eintraege, mehr: eintraege[1] ? Math.round((eintraege[0].preis - eintraege[1].preis) * 100) / 100 : null }));
+}
+export function letzterPreis(name, ladenId, artikel) {
+  const alle = kaeufe(artikel).filter(a => vergleich(a.name) === vergleich(name));
+  return (alle.find(a => kaufLaden(a) === ladenId) ?? alle[0])?.preis ?? null;
+}
 
 export function verschiebe(liste, i, um) {
   const neu = [...liste], [x] = neu.splice(i, 1);
