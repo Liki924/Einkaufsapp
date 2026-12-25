@@ -12,22 +12,43 @@ export async function oeffne(config, cb) {
     F.connectFirestoreEmulator(db, '127.0.0.1', 8080);
   }
 
-  const haus = F.doc(db, 'haushalt', 'main'), alle = F.collection(haus, 'artikel');
+  // Zu welchem Haushalt das Konto gehört, steht in konten/{uid}. Den Eintrag legt nur der Admin an, siehe firestore.rules.
+  let haus = null, alle = null, stopp = [], stoppKonto = null, artikel = null, einst;
   const bildDok = id => F.doc(haus, 'bilder', id);
   const pruefe = p => p.catch(e => { console.error(e); cb.fehler(e.code === 'permission-denied' ? 'fRechte' : 'fSpeicher'); });
-  let stopp = [], artikel = null, einst;
 
-  A.onAuthStateChanged(auth, nutzer => {
+  const kaputt = e => { console.error(e); cb.fehler(e.code === 'permission-denied' ? 'fRechte' : 'fLaden'); };
+  const melde = () => { if (artikel && einst) cb.daten({ artikel, laeden: einst.laeden ?? null, abteilungen: einst.abteilungen ?? null }); };
+  function schliesse() {
     stopp.forEach(f => f());
-    stopp = []; artikel = null; einst = undefined;
-    cb.konto(nutzer && { email: nutzer.email });
-    if (!nutzer) return;
-    const melde = () => { if (artikel && einst) cb.daten({ artikel, laeden: einst.laeden ?? null, abteilungen: einst.abteilungen ?? null }); };
-    const kaputt = e => { console.error(e); cb.fehler(e.code === 'permission-denied' ? 'fRechte' : 'fLaden'); };
+    stopp = []; haus = alle = artikel = null; einst = undefined;
+  }
+  function oeffneHaushalt(id) {
+    haus = F.doc(db, 'haushalt', id);
+    alle = F.collection(haus, 'artikel');
     stopp = [
       F.onSnapshot(alle, s => { artikel = s.docs.map(d => d.data()); melde(); }, kaputt),
       F.onSnapshot(haus, s => { einst = s.data() ?? {}; melde(); }, kaputt)
     ];
+  }
+
+  A.onAuthStateChanged(auth, nutzer => {
+    stoppKonto?.(); stoppKonto = null;
+    schliesse();
+    cb.konto(nutzer && { email: nutzer.email });
+    if (!nutzer) return;
+    let bisher; // undefined = noch nicht nachgesehen, null = nicht freigeschaltet
+    // Auch Metadaten: Sonst käme nichts an, wenn erst offline und dann vom Server „kein Eintrag“ gemeldet wird
+    stoppKonto = F.onSnapshot(F.doc(db, 'konten', nutzer.uid), { includeMetadataChanges: true }, s => {
+      // Offline und nie geladen heißt nicht, dass das Konto gesperrt ist
+      if (!s.exists() && s.metadata.fromCache) { if (bisher === undefined) cb.fehler('fLaden'); return; }
+      const h = s.data()?.haushalt, id = typeof h === 'string' && h && !h.includes('/') ? h : null;
+      if (id === bisher) return;
+      bisher = id;
+      schliesse();
+      cb.konto({ email: nutzer.email, haushalt: id });
+      if (id) oeffneHaushalt(id);
+    }, kaputt);
   });
 
   return {

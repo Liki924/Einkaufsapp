@@ -1,5 +1,5 @@
 // Einziger Ort, der weiß, wo die Daten liegen. Die Cloud-Variante hat dieselben Funktionen.
-// cb.daten({artikel, laeden, abteilungen}), cb.konto(null | {email}), cb.fehler(schluessel)
+// cb.daten({artikel, laeden, abteilungen}), cb.konto(null | {email, haushalt}), haushalt: undefined = wird geladen, null = nicht freigeschaltet, cb.fehler(schluessel)
 import { firebaseConfig } from '../config.js';
 import * as Bilder from './bilder-lokal.js';
 

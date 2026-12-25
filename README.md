@@ -37,8 +37,8 @@ ios/             später: native iPhone-App
 | ändern, wie ein Bildschirm aufgebaut ist | `js/ansichten/` |
 | eine Regel ändern (Wochenwechsel, Sortierung) | `js/logik.js` |
 | ändern, wo gespeichert wird | `js/daten/` |
-| Firebase verbinden | `js/config.js` |
-| ändern, wer an die Liste darf | `firestore.rules` |
+| Firebase verbinden, Leute freischalten oder entfernen | Anleitung in `docs/firebase.md` |
+| die Zugriffsregeln ändern | `firestore.rules`, danach testen (siehe `docs/firebase.md`) |
 
 ## Regeln
 - Nach jeder Änderung `npm test` ausführen und in `sw.js` die `VERSION` hochzählen, sonst bekommen die Handys das Update nicht.

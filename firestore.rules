@@ -1,12 +1,14 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    // Nur diese zwei Konten kommen an die Daten. UIDs aus Firebase > Authentication > Users.
-    function mitglied() {
-      return request.auth != null && request.auth.uid in ['UID_1', 'UID_2'];
+    // Freigabeliste: konten/{UID} mit dem Feld haushalt. Eintragen geht nur in der Firebase-Konsole.
+    match /konten/{uid} {
+      allow get: if request.auth != null && request.auth.uid == uid;
     }
-    match /haushalt/{pfad=**} {
-      allow read, write: if mitglied();
+    // Liste, Läden und Bilder: nur für Konten, deren Eintrag diesen Haushalt nennt
+    match /haushalt/{id}/{pfad=**} {
+      allow read, write: if request.auth != null
+        && get(/databases/$(database)/documents/konten/$(request.auth.uid)).data.haushalt == id;
     }
   }
 }

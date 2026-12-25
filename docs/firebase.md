@@ -1,0 +1,60 @@
+# Firebase einrichten und Leute freischalten
+
+Alles hier passiert in der [Firebase-Konsole](https://console.firebase.google.com). Google benennt Menüs manchmal um, dann nach dem ähnlichsten Namen suchen.
+
+## Einmal einrichten
+
+1. **Projekt anlegen.** Gratis-Tarif (Spark) behalten, keine Karte hinterlegen. Google Analytics aus.
+2. **Datenbank anlegen:** Firestore Database > Datenbank erstellen. Standort `europe-west3` (Frankfurt), Produktionsmodus. Der Standort lässt sich später nicht mehr ändern.
+3. **Regeln einsetzen:** Firestore Database > Regeln. Alles dort löschen, den Inhalt von `firestore.rules` einfügen, „Veröffentlichen“.
+4. **Login einschalten:** Authentication > Anmeldemethode > nur „E-Mail-Adresse/Passwort“. Den Link ohne Passwort auslassen.
+5. **Login absichern:** Authentication > Einstellungen
+   - Nutzeraktionen: Registrieren („Enable create (sign-up)“) ausschalten
+   - Schutz vor E-Mail-Aufzählung einschalten
+   - Passwortrichtlinie: erzwingen, mindestens 14 Zeichen
+6. **Sprache der E-Mails:** Authentication > Vorlagen > Sprache auf Deutsch stellen. Sonst kommt „Passwort vergessen“ auf Englisch.
+7. **App verbinden:** Projekteinstellungen > Meine Apps > Web-App hinzufügen (ohne Hosting). Den angezeigten Block in `js/config.js` eintragen:
+
+   ```js
+   export const firebaseConfig = { apiKey: '…', authDomain: '…', projectId: '…', appId: '…' };
+   ```
+
+   Dieser Block darf öffentlich sein, geschützt wird über die Regeln. Dienstkonto-Schlüssel (JSON-Dateien zum Herunterladen) gehören dagegen nie ins Repo.
+8. In `sw.js` die `VERSION` hochzählen und hochladen.
+
+## Jemanden freischalten
+
+1. Authentication > Nutzer > Nutzer hinzufügen: E-Mail und ein langes Zufallspasswort. Das Passwort braucht danach niemand mehr.
+2. Die **Nutzer-UID** in der Liste kopieren.
+3. Firestore Database > Daten > Sammlung `konten`. Beim ersten Mal „Sammlung starten“ und `konten` eintragen. Dann ein Dokument hinzufügen:
+   - Dokument-ID: die UID
+   - Feld `haushalt`, Typ `string`, Wert zum Beispiel `familie`
+4. Die Person öffnet die App, trägt ihre E-Mail ein, tippt auf „Passwort vergessen“ und legt über die E-Mail ihr eigenes Passwort fest.
+
+Gleicher Wert bei `haushalt` heißt gemeinsame Liste. Der Wert muss Buchstabe für Buchstabe gleich sein, auch groß und klein, und darf keinen Schrägstrich enthalten. Ein neuer Haushalt entsteht von selbst, sobald jemand den neuen Wert hat und etwas einträgt.
+
+Steht in der App „Noch nicht freigeschaltet“, fehlt der Eintrag, die UID ist falsch kopiert oder das Feld heißt nicht genau `haushalt`. Sobald der Eintrag stimmt, geht die Liste von selbst auf.
+
+## Jemanden entfernen
+
+1. In `konten` das Dokument mit der UID löschen. Das wirkt sofort.
+2. Unter Authentication > Nutzer das Konto löschen.
+
+Die Liste des Haushalts bleibt stehen. Soll sie auch weg: in Firestore `haushalt/{Name}` samt Untersammlungen löschen.
+
+## Viele Login-Versuche
+
+Firebase bremst zu viele Versuche selbst aus. Die App zeigt dann „Zu viele Versuche. Der Login ist für eine Weile gesperrt.“ Wer schon angemeldet ist, bleibt drin.
+
+- **Grenze enger stellen:** Google Cloud Console > Identity Toolkit API > Kontingente, Limit pro Minute senken. Ob das im Gratis-Tarif geht, ist nicht geprüft.
+- **Notschalter:** Authentication > Anmeldemethode > E-Mail/Passwort ausschalten. Danach kann sich niemand neu anmelden, die App sagt „Anmelden geht gerade nicht“.
+
+## Regeln testen
+
+Braucht Java. Der Emulator läuft nur auf dem eigenen Rechner, die echte Datenbank bleibt unberührt:
+
+```
+npx firebase-tools emulators:exec --only firestore --project demo-einkauf "npm test"
+```
+
+Mit einer älteren Java-Version als 25 `firebase-tools@14` nehmen. Ohne Emulator überspringt `npm test` diese Prüfungen.

@@ -137,3 +137,11 @@ test('Neue eingebaute Abteilung landet auch bei sortierten Läden vor Sonstiges'
   assert.equal(r.indexOf('nonfood')+1,r.indexOf('sonst'));
   assert.deepEqual(r.filter(x=>x!=='nonfood'),alt);
 });
+test('Login-Fehler bekommen die passende Meldung',()=>{
+  for(const c of ['invalid-credential','wrong-password','user-not-found','invalid-email'])assert.equal(L.loginFehler('auth/'+c),'loginFalsch',c);
+  assert.equal(L.loginFehler('auth/network-request-failed'),'loginNetz');
+  // Google schickt die Mengengrenze je nach Dienst unterschiedlich benannt
+  for(const c of ['too-many-requests','quota-exceeded',"quota-exceeded-for-quota-metric-'x'-and-limit-'y'",'resource-exhausted'])assert.equal(L.loginFehler('auth/'+c),'loginZu',c);
+  assert.equal(L.loginFehler('auth/user-disabled'),'fRechte');
+  for(const c of ['auth/operation-not-allowed','auth/internal-error',undefined])assert.equal(L.loginFehler(c),'loginAus',c);
+});

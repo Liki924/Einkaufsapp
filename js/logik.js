@@ -13,6 +13,13 @@ export function kassenCoupons(wagen) {
   return { bereit: c.filter(a => a.aktiv), fehlt: c.filter(a => !a.aktiv) };
 }
 
+// Welche Meldung zu einem Login-Fehler von Firebase gehört
+export function loginFehler(code = '') {
+  if (/(too-many-requests|quota-exceeded|resource-exhausted)/.test(code)) return 'loginZu';
+  if (/(invalid-credential|wrong-password|user-not-found|invalid-email)$/.test(code)) return 'loginFalsch';
+  return { 'auth/network-request-failed': 'loginNetz', 'auth/user-disabled': 'fRechte' }[code] ?? 'loginAus';
+}
+
 // null = nichts eingetragen, undefined = kein gültiger Betrag
 export function leseEuro(text) {
   const s = text.replace(/[€\s]/g, '').replace(',', '.');

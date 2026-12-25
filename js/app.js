@@ -6,7 +6,7 @@ import * as Liste from './ansichten/liste.js';
 import * as Einkauf from './ansichten/einkauf.js';
 import { abtWahl, bildFeld, formular, merkZeile } from './ansichten/formular.js';
 import * as Einst from './ansichten/einstellungen.js';
-import { login } from './ansichten/login.js';
+import { login, nichtFrei } from './ansichten/login.js';
 import { bildGross, esc } from './ansichten/teile.js';
 import { istBild, verkleinere } from './bild.js';
 import { ziehe } from './ziehen.js';
@@ -44,7 +44,7 @@ function zeige() {
   if (geraet.einkauf && artikel && !laeden.some(l => l.id === geraet.einkauf.laden)) { merke({ einkauf: null }); z.einkauf = null; }
   // Das andere Handy kann inzwischen das Letzte abgehakt haben
   if (z.einkauf?.schritt === 'klaeren' && artikel && !Einkauf.lage(z).fehlt.length) { merke({ einkauf: { ...z.einkauf, schritt: 'kasse' } }); z.einkauf = geraet.einkauf; }
-  const mussRein = speicher?.cloud && konto === null, kauft = !mussRein && artikel && z.einkauf;
+  const mussRein = speicher?.cloud && konto === null, gesperrt = konto?.haushalt === null, kauft = !mussRein && artikel && z.einkauf;
   document.body.classList.toggle('einkauf', !!kauft);
 
   const h = $('hinweis');
@@ -55,9 +55,10 @@ function zeige() {
 
   const f = document.activeElement?.closest('[data-a]'), war = f && !dlg.open ? { ...f.dataset } : null;
   $('leiste').innerHTML = kauft ? Einkauf.leiste(z) : '';
-  if (mussRein) {
+  if (mussRein || gesperrt) {
     $('kopf').innerHTML = `<div class="in"><div class="top stand"><h1>${t('titel')}</h1></div></div>`;
-    if (!$('f-login')) $('haupt').innerHTML = login(z);
+    if (gesperrt) $('haupt').innerHTML = nichtFrei(z);
+    else if (!$('f-login')) $('haupt').innerHTML = login(z);
     return;
   }
   $('kopf').innerHTML = kauft ? Einkauf.kopf(z) : Liste.kopf(z);
@@ -237,7 +238,7 @@ async function meldeAn(e) {
   e.preventDefault();
   $('a-sagt').textContent = '';
   try { await speicher.anmelden($('a-mail').value.trim(), $('a-pw').value); }
-  catch (x) { $('a-sagt').textContent = t(x.code === 'auth/network-request-failed' ? 'loginNetz' : 'loginFalsch'); }
+  catch (x) { $('a-sagt').textContent = t(L.loginFehler(x.code)); }
 }
 
 const setzeLaden = (id, neu) => speicher.setzeHaus({ laeden: laeden.map(l => l.id === id ? { ...l, ...neu } : l) });
@@ -423,7 +424,11 @@ const AKTION = {
   async pwneu() {
     const mail = $('a-mail').value.trim();
     if (!mail) { $('a-sagt').textContent = t('pwErst'); return $('a-mail').focus(); }
-    try { await speicher.passwortNeu(mail); } catch (x) { if (x.code === 'auth/network-request-failed') { $('a-sagt').textContent = t('loginNetz'); return; } }
+    try { await speicher.passwortNeu(mail); } catch (x) {
+      // Ob es das Konto gibt, verrät die App nicht
+      const f = L.loginFehler(x.code);
+      if (f !== 'loginFalsch' && f !== 'fRechte') { $('a-sagt').textContent = t(f); return; }
+    }
     $('a-sagt').textContent = t('pwMail');
   }
 };
@@ -447,7 +452,10 @@ zeige();
 wach();
 oeffne({
   daten(d) { artikel = d.artikel; laeden = d.laeden ?? L.START_LAEDEN; abteilungen = d.abteilungen ?? []; fehler = ''; zeige(); raeumeBilder(); },
-  konto(k) { konto = k; if (!k) { artikel = null; fehler = ''; if (dlg.open) zu(); } zeige(); },
+  konto(k) {
+    if (!k || k.haushalt !== konto?.haushalt) { artikel = null; fehler = ''; if (dlg.open) zu(); }
+    konto = k; zeige();
+  },
   fehler(k) { fehler = k; zeige(); }
 }).then(s => { speicher = s; zeige(); raeumeBilder(); }, e => { console.error(e); fehler = 'fLaden'; zeige(); });
 
