@@ -1,5 +1,7 @@
 # Einkaufsliste+
 
+<img src="icons/icon-512.png" width="120" alt="Logo: weißer Einkaufswagen mit Checkliste und hellgrünem Plus auf dunkelgrünem Grund">
+
 Gemeinsame Einkaufsliste fürs Handy: nach Laden und Abteilung sortiert, mit Coupons und Einkaufsmodus. Deutsch und Albanisch.
 
 Der App-Code folgt. Bisher steht hier die Ordnerstruktur.
