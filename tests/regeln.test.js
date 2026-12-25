@@ -80,14 +80,6 @@ test('Freigabe weg: sofort kein Zugriff mehr', { skip }, async () => {
   await verboten('gast', 'familie');
 });
 test('Andere Orte in der Datenbank sind zu', { skip }, async () => { await nein(lies('mutter', '/sonstwas/x')); await nein(schreib('mutter', '/sonstwas/x')); });
-// Ein Sammel-Schreibvorgang darf höchstens 20 verschiedene Dokumente nachschlagen. Hier ist es immer derselbe Eintrag.
-const sammel = (wer, h, n) => ruf(wer, 'POST', ':commit', { writes: Array.from({ length: n }, (_, i) => ({ update: { name: `projects/${P}/databases/(default)/documents/haushalt/${h}/artikel/s${i}`, ...text({ name: 'Ware ' + i }) } })) });
-test('Sicherung einspielen: 400 Waren auf einmal, aber nur im eigenen Haushalt', { skip }, async () => {
-  await ja(sammel('mutter', 'familie', 400));
-  await nein(sammel('mutter', 'nachbarn', 20));
-  assert.notEqual(await sammel('mutter', 'nachbarn', 400), 200); // der Emulator meldet hier 500 statt 403, weil die Fehlermeldung zu lang wird
-  assert.equal(await lies(ADMIN, '/haushalt/nachbarn/artikel/s0'), 404);
-});
 test('Haushalt selbst nicht löschbar, andere Untersammlungen zu', { skip }, async () => {
   await nein(weg('mutter', '/haushalt/familie'));
   await nein(schreib('mutter', '/haushalt/familie/sonstwas/x'));

@@ -417,17 +417,15 @@ const AKTION = {
   abt(d) { blatt(Einst.abtSeite(zustand(), d.id, ladenMit(d.laden))); },
   abtfrage(d) { blatt(Einst.abtSeite(zustand(), d.id, ladenMit(d.laden), true)); },
   abtweg(d) { speicher.setzeHaus({ abteilungen: abteilungen.filter(e => e.id !== d.id) }); blatt(Einst.ladenSeite(zustand(), ladenMit(d.laden))); },
-  async kopiere() {
-    const text = L.macheSicherung(artikel, laeden, abteilungen), sagt = $('s-sagt');
-    sagt.classList.remove('f');
-    try { await navigator.clipboard.writeText(text); sagt.textContent = t('kopiert'); }
-    catch { $('s-ein').value = text; $('s-ein').select(); sagt.textContent = t('kopierVonHand'); }
-  },
-  spielein() {
-    const s = L.pruefeSicherung($('s-ein').value), sagt = $('s-sagt');
-    sagt.classList.toggle('f', !s);
-    sagt.textContent = t(s ? 'eingespielt' : 'kaputt');
-    if (s) { speicher.spieleEin(s.artikel, { abteilungen: s.abteilungen, ...(s.laeden && { laeden: s.laeden }) }); $('s-ein').value = ''; }
+  async teilen() {
+    const text = Liste.teilText(zustand());
+    if (!text) return sag(t('teilLeer'));
+    if (navigator.share) {
+      try { return await navigator.share({ text }); }
+      catch (e) { if (e.name === 'AbortError') return; /* selbst abgebrochen, sonst kopieren */ }
+    }
+    try { await navigator.clipboard.writeText(text); sag(t('teilKopiert')); }
+    catch { sag(t('teilNicht')); }
   },
   abfrage() { $('s-ab').innerHTML = Einst.abfrage(t); },
   abmelden() { zu(); speicher.abmelden(); },

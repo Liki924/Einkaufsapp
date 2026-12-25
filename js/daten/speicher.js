@@ -30,11 +30,6 @@ export async function oeffne(cb) {
     setzeBild: (id, daten) => Bilder.schreibe(id, daten).catch(() => cb.fehler('fSpeicher')),
     ohneBild(id) { if (d.artikel[id]) { d.artikel[id] = { ...d.artikel[id], bild: null }; schreib(); } },
     loescheBild: id => Bilder.entferne(id).catch(() => {}),
-    setzeHaus(teil) { Object.assign(d, teil); schreib(); },
-    spieleEin(artikel, haus) {
-      for (const a of artikel) d.artikel[a.id] = a;
-      Object.assign(d, haus);
-      schreib();
-    }
+    setzeHaus(teil) { Object.assign(d, teil); schreib(); }
   };
 }

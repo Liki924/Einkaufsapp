@@ -4,15 +4,13 @@ import { GRIFF, esc, kopfzeile } from './teile.js';
 // liste: 'laeden' oder die id des Ladens, dessen Abteilungen sortiert werden
 const griff = (t, name) => `<button class="griff" aria-label="${t('zieh', { x: esc(name) })}">${GRIFF}</button>`;
 
-// Läden und Sicherung erst, wenn die Liste geladen ist: Sonst würden die Start-Läden die echten überschreiben
+// Läden erst, wenn die Liste geladen ist: Sonst würden die Start-Läden die echten überschreiben
 export function einstellungen(z) {
   const { t } = z;
   return `${kopfzeile(t, t('einst'))}
   <p class="lab">${t('sprache')}</p><div class="wahl gleich"><button data-a="sprache" data-id="de" aria-pressed="${z.sprache === 'de'}">Deutsch</button><button data-a="sprache" data-id="sq" aria-pressed="${z.sprache === 'sq'}">Shqip</button></div>
   <label for="s-name">${t('deinName')}</label><input id="s-name" maxlength="30" autocomplete="given-name" value="${esc(z.name)}"><p class="hilf">${t('nameHilf')}</p>
-  ${z.artikel ? `<section><h3>${t('laeden')}</h3><p class="hilf">${t('ladenHilf')}</p><div class="sortier" data-liste="laeden">${z.laeden.map(l => `<div class="ord"><button data-a="laden" data-id="${esc(l.id)}">${esc(l.name)}</button>${griff(t, l.name)}</div>`).join('')}</div>${ladenNeu(z)}</section>
-  <section><h3>${t('sicherung')}</h3><p class="hilf">${t('sichHilf')}</p><button class="main sec" style="margin-top:12px" data-a="kopiere">${t('kopieren')}</button>
-  <label for="s-ein">${t('einspielen')}</label><textarea id="s-ein" placeholder="${esc(t('einPh'))}"></textarea><p class="sagt" id="s-sagt" role="status"></p><button class="main sec" data-a="spielein">${t('einspielen')}</button></section>` : ''}
+  ${z.artikel ? `<section><h3>${t('laeden')}</h3><p class="hilf">${t('ladenHilf')}</p><div class="sortier" data-liste="laeden">${z.laeden.map(l => `<div class="ord"><button data-a="laden" data-id="${esc(l.id)}">${esc(l.name)}</button>${griff(t, l.name)}</div>`).join('')}</div>${ladenNeu(z)}</section>` : ''}
   ${z.konto ? `<section><h3>${t('konto')}</h3><p class="hilf">${esc(z.konto.email)}</p><div id="s-ab"><button class="link rot" data-a="abfrage">${t('abmelden')}</button></div></section>` : ''}`;
 }
 export const abfrage = t => `<div class="frage"><p>${t('abmeldenFrage')}</p><div class="unten"><button class="main sec" data-a="einst">${t('schliessen')}</button><button class="main" data-a="abmelden">${t('abmelden')}</button></div></div>`;

@@ -5,7 +5,7 @@
 [hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--ink);font:500 17px/1.4 system-ui,sans-serif;overflow-x:clip;-webkit-text-size-adjust:100%;padding-bottom:calc(48px + env(safe-area-inset-bottom,0px))}
 body.einkauf{padding-bottom:150px}
-button,input,textarea,select{font:inherit;color:inherit;touch-action:manipulation}
+button,input,select{font:inherit;color:inherit;touch-action:manipulation}
 button{border:0;background:none;cursor:pointer;min-height:44px;padding:0;-webkit-tap-highlight-color:transparent}
 :focus-visible{outline:3px solid var(--akz);outline-offset:2px}
 h1,h2,h3,p{margin:0}
@@ -20,7 +20,9 @@ svg{display:block}
 .top{display:flex;align-items:center;justify-content:space-between;gap:12px}
 h1{font-size:clamp(25px,7.8vw,34px);overflow-wrap:anywhere}
 .top button{flex:none;font-weight:600;padding:0 14px;border-radius:8px;background:#ffffff26}
+.rechts{flex:none;display:flex;gap:8px}
 .top .rund{width:48px;height:48px;padding:0;display:grid;place-items:center;border-radius:50%}.rund svg{width:25px;height:25px}
+@media (max-width:350px){.top{gap:8px}.top h1{font-size:22px}.rechts{gap:6px}.top .rund{width:44px;height:44px}}
 .tabs{display:grid;grid-template-columns:1fr 1fr;gap:4px;margin-top:12px}
 .tabs button{padding:9px 14px;font-weight:600;line-height:1.25;border-radius:10px 10px 0 0;color:#fff}
 .tabs small{display:block;font-size:14px;font-weight:500;opacity:.85}
@@ -125,8 +127,7 @@ dialog::backdrop{background:#000a}
 .bt h2{font-size:30px;overflow-wrap:anywhere}
 .bt button{flex:none;width:44px;border-radius:50%;background:var(--key);display:grid;place-items:center}.bt svg{width:20px;height:20px}
 label,.lab{display:block;font-size:16px;font-weight:600;color:var(--ink);margin-top:16px}
-input,textarea,select{display:block;width:100%;min-height:52px;margin-top:6px;padding:0 12px;border:1.5px solid var(--soft);border-radius:10px;background:var(--bg);color:var(--ink);font-size:18px;font-weight:500}
-textarea{height:96px;padding:10px 12px;font:15px/1.4 ui-monospace,Menlo,monospace}
+input,select{display:block;width:100%;min-height:52px;margin-top:6px;padding:0 12px;border:1.5px solid var(--soft);border-radius:10px;background:var(--bg);color:var(--ink);font-size:18px;font-weight:500}
 .wahl{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
 .wahl button{min-height:46px;padding:4px 14px;border-radius:10px;background:var(--key);font-weight:600;font-size:16px}
 .wahl [aria-pressed=true]{background:var(--grund);color:#fff;box-shadow:0 0 0 2px var(--akz)}

@@ -2,7 +2,7 @@ import { brauchtApp, zeigeEuro, preisUndNotiz } from '../logik.js';
 
 export const esc = s => String(s ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 const svg = d => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;
-export const PLUS = svg('M12 5v14M5 12h14'), REGLER = svg('M4 7h9M17 7h3M4 17h3M11 17h9M15 4.8v4.4M9 14.8v4.4'), HAKEN = svg('m5 12.5 4.5 4.5L19 7.5'), ZU = svg('M6 6l12 12M18 6 6 18'), GRIFF = svg('M5 7.5h14M5 12h14M5 16.5h14');
+export const PLUS = svg('M12 5v14M5 12h14'), REGLER = svg('M4 7h9M17 7h3M4 17h3M11 17h9M15 4.8v4.4M9 14.8v4.4'), HAKEN = svg('m5 12.5 4.5 4.5L19 7.5'), ZU = svg('M6 6l12 12M18 6 6 18'), TEILEN = svg('M12 15V3.5M7.5 8 12 3.5 16.5 8M7 11.5H5.5v9h13v-9H17'), GRIFF = svg('M5 7.5h14M5 12h14M5 16.5h14');
 
 export const abWert = (t, a) => a.ab ? ` ${t('ab', { x: zeigeEuro(a.ab) })}` : '';
 export const anzahl = (t, n) => n === 1 ? t('sache1') : t('sachen', { n });

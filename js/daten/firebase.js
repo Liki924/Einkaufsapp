@@ -62,14 +62,6 @@ export async function oeffne(config, cb) {
     ohneBild: id => F.updateDoc(F.doc(alle, id), { bild: null }).catch(e => { if (e.code !== 'not-found') console.error(e); }),
     loescheBild: id => pruefe(F.deleteDoc(bildDok(id))),
     setzeHaus: teil => pruefe(F.setDoc(haus, teil, { merge: true })),
-    async spieleEin(liste, teil) {
-      for (let i = 0; i < liste.length; i += 400) {
-        const b = F.writeBatch(db);
-        for (const a of liste.slice(i, i + 400)) b.set(F.doc(alle, a.id), a);
-        pruefe(b.commit());
-      }
-      pruefe(F.setDoc(haus, teil, { merge: true }));
-    },
     anmelden: (email, pw) => A.signInWithEmailAndPassword(auth, email, pw),
     passwortNeu: email => A.sendPasswordResetEmail(auth, email),
     abmelden: () => A.signOut(auth)

@@ -99,37 +99,3 @@ export function verschiebe(liste, i, um) {
   neu.splice(Math.max(0, Math.min(neu.length, i + um)), 0, x);
   return neu;
 }
-
-export const macheSicherung = (artikel, laeden, abteilungen) => JSON.stringify({ app: 'einkauf', artikel, laeden, abteilungen });
-export function pruefeSicherung(text) {
-  let s;
-  try { s = JSON.parse(text); } catch { return null; }
-  if (s?.app !== 'einkauf' || !Array.isArray(s.artikel)) return null;
-  const txt = (v, max) => typeof v === 'string' ? v.slice(0, max) : '';
-  const istId = v => typeof v === 'string' && /^[\w-]{1,60}$/.test(v);
-  const istTag = v => typeof v === 'string' && /^\d{4}-\d\d-\d\d$/.test(v);
-  const abteilungen = (Array.isArray(s.abteilungen) ? s.abteilungen : []).filter(e => istId(e?.id) && txt(e.name, 40).trim())
-    .map(e => ({ id: e.id, name: txt(e.name, 40), laden: istId(e.laden) ? e.laden : null }));
-  const kennt = id => ABTEILUNGEN.includes(id) || abteilungen.some(e => e.id === id);
-  return {
-    abteilungen,
-    artikel: s.artikel.filter(a => istId(a?.id) && txt(a.name, 80).trim()).map(a => ({
-      id: a.id, name: txt(a.name, 80), notiz: txt(a.notiz, 60), von: txt(a.von, 30),
-      preis: typeof a.preis === 'number' && a.preis > 0 && a.preis < 10000 ? a.preis : null,
-      menge: Number.isInteger(a.menge) && a.menge > 0 ? Math.min(a.menge, 99) : 1,
-      laden: istId(a.laden) ? a.laden : 'allgemein',
-      abt: kennt(a.abt) ? a.abt : 'sonst',
-      art: ARTEN.includes(a.art) ? a.art : 'normal',
-      ab: typeof a.ab === 'number' && a.ab > 0 ? a.ab : null, aktiv: a.aktiv === true, spontan: a.spontan === true, bild: istId(a.bild) ? a.bild : null,
-      woche: istTag(a.woche) ? a.woche : montag(),
-      ts: Number.isFinite(a.ts) ? a.ts : 0,
-      done: a.done === true,
-      erlWoche: istTag(a.erlWoche) ? a.erlWoche : null,
-      erlLaden: istId(a.erlLaden) ? a.erlLaden : null,
-      erlTs: Number.isFinite(a.erlTs) ? a.erlTs : null
-    })),
-    laeden: Array.isArray(s.laeden)
-      ? s.laeden.filter(l => istId(l?.id) && l.id !== 'allgemein' && txt(l.name, 30).trim()).map(l => ({ id: l.id, name: txt(l.name, 30), app: txt(l.app, 30), order: reihenfolge({ id: l.id, order: Array.isArray(l.order) ? l.order : [] }, abteilungen) }))
-      : null
-  };
-}

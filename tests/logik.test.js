@@ -44,13 +44,6 @@ test('Artikel eines gelöschten Ladens zählen zu Allgemein',()=>{
   assert.equal(L.ladenVon(a({laden:'weg'}),[{id:'lidl'}]),'allgemein');
   assert.equal(L.ladenVon(a(),[{id:'lidl'}]),'lidl');
 });
-test('Sicherung: kaputt wird abgelehnt, gültige bereinigt',()=>{
-  for(const s of ['','{','{}','[]','{"artikel":5}','{"app":"gym","artikel":[]}'])assert.equal(L.pruefeSicherung(s),null);
-  const s=L.pruefeSicherung(L.macheSicherung([a()],[{id:'lidl',name:'Lidl'}]));
-  assert.equal(s.artikel[0].name,'Brot');assert.equal(s.laeden[0].id,'lidl');
-  const k=L.pruefeSicherung(JSON.stringify({app:'einkauf',artikel:[{id:'1',name:'Ei',menge:'<b>',art:'xx',woche:'nie'},{id:'2'}],laeden:null}));
-  assert.equal(k.artikel.length,1);assert.equal(k.artikel[0].menge,1);assert.equal(k.artikel[0].art,'normal');assert.match(k.artikel[0].woche,/^\d{4}-\d\d-\d\d$/);
-});
 test('Startläden in der gewünschten Reihenfolge',()=>{
   assert.deepEqual(L.START_LAEDEN.map(l=>l.name),['Netto','Lidl','Aldi','Kaufland']);
 });
@@ -77,12 +70,6 @@ test('Name: eigener vor eingebautem',()=>{
   assert.equal(L.abtName('x1',eig,t),'Aktionsware');
   assert.equal(L.abtName('brot',eig,t),'T:a_brot');
 });
-test('Sicherung nimmt eigene Abteilungen mit',()=>{
-  const s=L.pruefeSicherung(L.macheSicherung([a({abt:'x1'}),a({id:'y',abt:'fort'})],[{id:'lidl',name:'Lidl',order:['x1','brot']}],eig));
-  assert.deepEqual(s.abteilungen,eig);
-  assert.deepEqual(s.artikel.map(x=>x.abt),['x1','sonst']);
-  assert.equal(s.laeden[0].order[0],'x1');
-});
 test('Ausverkauft: Ware wandert, der Coupon bleibt nicht dran',()=>{
   const v=L.verlege(a({art:'coupon',notiz:'-30 %',nichtIn:null}),'allgemein','lidl',50);
   assert.equal(v.laden,'allgemein');assert.equal(v.art,'normal');assert.equal(v.notiz,'');assert.equal(v.done,false);
@@ -105,13 +92,6 @@ test('Coupon-Angaben: nur bei Coupon und Gratis, und nicht im anderen Laden',()=
 test('Kasse trennt aktivierte und nicht aktivierte Coupons',()=>{
   const k=L.kassenCoupons([a({id:'1',art:'coupon',aktiv:true}),a({id:'2',art:'gratis',ab:30}),a({id:'3',art:'angebot'}),a({id:'4'})]);
   assert.deepEqual(k.bereit.map(x=>x.id),['1']);assert.deepEqual(k.fehlt.map(x=>x.id),['2']);
-});
-test('Sicherung behält Coupon-Angaben und App-Namen',()=>{
-  const s=L.pruefeSicherung(L.macheSicherung([a({art:'gratis',ab:30,aktiv:true,spontan:true}),a({id:'z',ab:'x'})],[{id:'lidl',name:'Lidl',app:'Lidl Plus'}],[]));
-  assert.deepEqual([s.artikel[0].ab,s.artikel[0].aktiv,s.artikel[0].spontan,s.artikel[1].ab],[30,true,true,null]);
-  assert.equal(s.laeden[0].app,'Lidl Plus');
-  const b=L.pruefeSicherung(L.macheSicherung([a({bild:'b1'}),a({id:'z',bild:'<x>'})],[],[]));
-  assert.deepEqual(b.artikel.map(x=>x.bild),['b1',null]);
 });
 test('Merkt sich die Abteilung je Laden, die letzte Wahl zählt',()=>{
   const l=[a({id:'1',name:'Milch',laden:'netto',abt:'kuehl',ts:1,done:true}),a({id:'2',name:'Milch',laden:'lidl',abt:'getraenke',ts:2}),a({id:'3',name:'Kerze',laden:'netto',abt:'sonst',ts:3}),a({id:'4',name:'Bohrer',laden:'lidl',abt:'x1',ts:4})];
@@ -152,6 +132,4 @@ test('Preis: eigener Betrag neben der Notiz',()=>{
   // Rabattpreis gilt nur im alten Laden, ein normaler Preis bleibt stehen
   assert.equal(L.verlege(a({art:'angebot',preis:0.99}),'netto','lidl',5).preis,null);
   assert.equal(L.verlege(a({preis:0.99}),'netto','lidl',5).preis,0.99);
-  const s=L.pruefeSicherung(L.macheSicherung([a({preis:1.99}),a({id:'y',preis:'<b>'}),a({id:'z',preis:-1}),a({id:'w'})],[],[]));
-  assert.deepEqual(s.artikel.map(x=>x.preis),[1.99,null,null,null]);
 });

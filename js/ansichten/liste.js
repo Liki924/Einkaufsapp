@@ -1,5 +1,5 @@
-import { alsDatum, artikelDerWoche, gruppiere, istAlt, ladenVon, plusWochen, reihenfolge } from '../logik.js';
-import { PLUS, REGLER, esc, zeile } from './teile.js';
+import { alsDatum, artikelDerWoche, gruppiere, istAlt, ladenVon, plusWochen, preisUndNotiz, reihenfolge } from '../logik.js';
+import { PLUS, REGLER, TEILEN, abWert, esc, zeile } from './teile.js';
 
 const spanne = w => {
   const f = d => `${d.getDate()}.${d.getMonth() + 1}.`, von = alsDatum(w), bis = alsDatum(w);
@@ -9,8 +9,23 @@ const spanne = w => {
 
 export function kopf(z) {
   const { t } = z, tab = (id, w) => `<button role="tab" data-a="woche" data-id="${id}" aria-selected="${z.ansicht === id}">${t(id)}<small>${spanne(w)}</small></button>`;
-  return `<div class="in"><div class="top"><h1>${t('titel')}</h1><button class="rund" data-a="einst" aria-label="${t('einst')}">${REGLER}</button></div>
+  return `<div class="in"><div class="top"><h1>${t('titel')}</h1><div class="rechts">${z.artikel ? `<button class="rund" data-a="teilen" aria-label="${t('teilen')}">${TEILEN}</button>` : ''}<button class="rund" data-a="einst" aria-label="${t('einst')}">${REGLER}</button></div></div>
   <div class="tabs" role="tablist">${tab('diese', z.jetzt)}${tab('naechste', plusWochen(z.jetzt, 1))}</div></div>`;
+}
+
+// Offene Sachen der angezeigten Woche als Text zum Verschicken. Leer, wenn nichts offen ist.
+export function teilText(z) {
+  const { t } = z, offen = artikelDerWoche(z.artikel, z.ansicht, z.jetzt).filter(a => !a.done);
+  const punkt = a => {
+    const rabatt = a.art === 'normal' ? '' : ` (${t(a.art)}${abWert(t, a)}${istAlt(a, z.jetzt) ? `, ${t('alt')}` : ''})`;
+    return `• ${a.menge > 1 ? `${a.menge}x ` : ''}${[a.zeig, a.zusatz, preisUndNotiz(a)].filter(Boolean).join(', ')}${rabatt}`;
+  };
+  const teile = [...z.laeden, { id: 'allgemein', name: t('allgemein') }].map(l => {
+    const hier = gruppiere(offen.filter(a => ladenVon(a, z.laeden) === l.id), reihenfolge(l, z.abteilungen)).flatMap(([, liste]) => liste);
+    return hier.length ? [l.name, ...hier.map(punkt)].join('\n') : '';
+  }).filter(Boolean);
+  const woche = z.ansicht === 'naechste' ? plusWochen(z.jetzt, 1) : z.jetzt;
+  return teile.length ? [`${t('teilTitel')} ${spanne(woche)}`, ...teile].join('\n\n') : '';
 }
 
 export function liste(z) {
