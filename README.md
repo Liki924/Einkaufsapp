@@ -36,6 +36,7 @@ ios/             später: native iPhone-App
 | Farben oder Größen ändern | `css/style.css` |
 | ändern, wie ein Bildschirm aufgebaut ist | `js/ansichten/` |
 | eine Regel ändern (Wochenwechsel, Sortierung) | `js/logik.js` |
+| ändern, wann etwas als „voll“ oder „leer“ zählt | `js/vorrat.js` |
 | ändern, wo gespeichert wird | `js/daten/` |
 | Firebase verbinden, Leute freischalten oder entfernen | Anleitung in `docs/firebase.md` |
 | die Zugriffsregeln ändern | `firestore.rules`, danach testen (siehe `docs/firebase.md`) |

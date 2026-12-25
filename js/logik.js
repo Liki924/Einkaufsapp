@@ -3,11 +3,13 @@
 // Reihenfolge = Standardweg durch den Laden. Die ids stehen in den Daten: nicht umbenennen.
 export const ABTEILUNGEN = ['obst', 'brot', 'fruehstueck', 'backen', 'grund', 'gewuerz', 'fleisch', 'kuehl', 'tiefkuehl', 'suess', 'getraenke', 'drogerie', 'haushalt', 'nonfood', 'sonst'];
 export const ARTEN = ['normal', 'angebot', 'coupon', 'gratis'];
-export const LEER = { preis: null, notiz: '', art: 'normal', abt: 'sonst', menge: 1, ab: null, aktiv: false, spontan: false, jede: false, heimat: null, bild: null, done: false, erlWoche: null, erlLaden: null, erlTs: null };
+export const LEER = { preis: null, notiz: '', art: 'normal', abt: 'sonst', menge: 1, kg: false, prozent: null, grund: null, vorrat: false, ab: null, aktiv: false, spontan: false, jede: false, heimat: null, bild: null, done: false, erlWoche: null, erlLaden: null, erlTs: null };
 export const START_LAEDEN = ['Netto', 'Lidl', 'Aldi', 'Kaufland'].map(name => ({ id: name.toLowerCase(), name, app: name === 'Lidl' ? 'Lidl Plus' : '' }));
 
 // Coupon und Gratis laufen über die App des Ladens: vorher aktivieren, an der Kasse vorzeigen
 export const brauchtApp = art => art === 'coupon' || art === 'gratis';
+// „Gratis dazu“ macht nichts billiger
+export const hatPreisrabatt = art => art === 'angebot' || art === 'coupon';
 export const couponTeil = (art, ab, aktiv) => brauchtApp(art) ? { ab: ab ?? null, aktiv: !!aktiv } : { ab: null, aktiv: false };
 export function kassenCoupons(wagen) {
   const c = wagen.filter(a => brauchtApp(a.art));
@@ -30,8 +32,25 @@ export function leseEuro(text) {
 }
 export const zeigeEuro = n => `${Number.isInteger(n) ? n : n.toFixed(2).replace('.', ',')} €`;
 
-// Der Preis gilt pro Stück
-export const preisUndNotiz = (t, a) => [a.preis && (a.menge > 1 ? t('je', { x: zeigeEuro(a.preis) }) : zeigeEuro(a.preis)), a.notiz].filter(Boolean).join(', ');
+export function leseProzent(text) {
+  const s = text.replace(/[%\s]/g, '').replace(',', '.');
+  if (!s) return null;
+  const n = /^\d{1,2}(\.\d)?$/.test(s) ? Number(s) : 0;
+  return n > 0 ? n : undefined;
+}
+// Auf ganze Cent. toFixed fängt ab, dass 1.15 * 50 im Rechner 57.4999 ist
+export const rabattPreis = (grund, prozent) => grund ? Math.round(Number((grund * (100 - prozent)).toFixed(6))) / 100 : null;
+
+export const zeigeZahl = n => String(n).replace('.', ',');
+export const mengeText = (a, mal = 'x') => a.kg ? `${zeigeZahl(a.menge)} kg` : `${a.menge}${mal}`;
+// preis: was man pro Stück oder kg zahlt. grund: Preis vor Abzug der Prozente
+export const preisText = a => zeigeEuro(a.preis) + (a.kg ? '/kg' : '');
+export function preisUndNotiz(t, a, mitStatt) {
+  let preis = a.preis ? preisText(a) : '';
+  if (preis && !a.kg && a.menge > 1) preis = t('je', { x: preis });
+  if (preis && mitStatt && a.grund) preis = t('statt', { x: preis, y: zeigeEuro(a.grund) });
+  return [preis, a.notiz].filter(Boolean).join(', ');
+}
 
 const zwei = n => String(n).padStart(2, '0');
 const alsText = d => `${d.getFullYear()}-${zwei(d.getMonth() + 1)}-${zwei(d.getDate())}`;
@@ -91,7 +110,7 @@ export const ladenVon = (a, laeden) => laeden.some(l => l.id === a.laden) ? a.la
 export const einkaufsArtikel = (artikel, ladenId, start = Infinity) => artikel.filter(a =>
   (a.laden === ladenId || a.laden === 'allgemein') && !(a.nichtIn === ladenId && a.nichtTs >= start));
 // Hier ausverkauft: Rabatt und Notiz dazu galten nur in diesem Laden
-export const verlege = (a, nach, hier, ts) => ({ ...a, laden: nach, art: 'normal', notiz: a.art === 'normal' ? a.notiz : '', preis: a.art === 'normal' ? a.preis ?? null : null, ab: null, aktiv: false, heimat: a.jede ? a.heimat ?? a.laden : null, nichtIn: hier, nichtTs: ts });
+export const verlege = (a, nach, hier, ts) => ({ ...a, laden: nach, art: 'normal', notiz: a.art === 'normal' ? a.notiz : '', preis: a.art === 'normal' ? a.preis ?? null : null, prozent: null, grund: null, ab: null, aktiv: false, heimat: a.jede ? a.heimat ?? a.laden : null, nichtIn: hier, nichtTs: ts });
 
 export const hakeAb = (a, jetzt, ladenId, ts) => ({ ...a, done: true, erlWoche: jetzt, erlLaden: ladenId, erlTs: ts });
 export const machAuf = a => ({ ...a, done: false, erlWoche: null, erlLaden: null, erlTs: null });
@@ -102,19 +121,34 @@ export function folgeId(id, woche) {
   const neu = `${id.replace(/_\d{4}-\d\d-\d\d$/, '')}_${woche}`;
   return neu === id ? `${id}_${woche}` : neu;
 }
-export const folge = (a, woche, ts) => ({ ...LEER, id: folgeId(a.id, woche), name: a.name, laden: a.heimat ?? a.laden, abt: a.abt, menge: a.menge, notiz: a.art === 'normal' ? a.notiz : '', von: a.von ?? '', jede: true, woche, ts });
+export const folge = (a, woche, ts) => ({ ...LEER, id: folgeId(a.id, woche), name: a.name, laden: a.heimat ?? a.laden, abt: a.abt, menge: a.menge, kg: !!a.kg, notiz: a.art === 'normal' ? a.notiz : '', von: a.von ?? '', jede: true, woche, ts });
 
 export const kaufLaden = a => a.erlLaden ?? a.laden;
 const kaeufe = artikel => artikel.filter(a => a.done && a.preis).sort((a, b) => b.erlTs - a.erlTs);
-// Je Ware alle bezahlten Preise. mehr: Unterschied zum Kauf davor, null beim ersten
+const gleicheWare = (a, name, kg) => !!a.kg === !!kg && vergleich(a.name) === vergleich(name);
+// Je Ware alle bezahlten Preise, Stück und kg getrennt. mehr: Unterschied zum Kauf davor, null beim ersten
 export function preisverlauf(artikel) {
-  const waren = new Map();
-  for (const a of kaeufe(artikel)) waren.set(vergleich(a.name), [...waren.get(vergleich(a.name)) ?? [], a]);
+  const waren = new Map(), key = a => `${a.kg ? 'kg' : 'st'} ${vergleich(a.name)}`;
+  for (const a of kaeufe(artikel)) waren.set(key(a), [...waren.get(key(a)) ?? [], a]);
   return [...waren.values()].map(eintraege => ({ eintraege, mehr: eintraege[1] ? Math.round((eintraege[0].preis - eintraege[1].preis) * 100) / 100 : null }));
 }
-export function letzterPreis(name, ladenId, artikel) {
-  const alle = kaeufe(artikel).filter(a => vergleich(a.name) === vergleich(name));
-  return (alle.find(a => kaufLaden(a) === ladenId) ?? alle[0])?.preis ?? null;
+// Letzter Preis ohne Rabatt: erst dieser Laden, sonst irgendeiner
+function normalpreis(name, ladenId, gekauft, kg) {
+  const alle = gekauft.filter(a => gleicheWare(a, name, kg) && (a.grund || a.art === 'normal')), a = alle.find(x => kaufLaden(x) === ladenId) ?? alle[0];
+  return a ? a.grund || a.preis : null;
+}
+export const letzterPreis = (name, ladenId, artikel, kg) => normalpreis(name, ladenId, kaeufe(artikel), kg);
+export const letzteEinheit = (name, artikel) => !!artikel.filter(a => vergleich(a.name) === vergleich(name)).sort((a, b) => b.ts - a.ts)[0]?.kg;
+
+// Was offene Sachen etwa kosten. ohne: Anzahl, zu der es keinen Preis gibt. ladenId: Laden, in dem man einkaufen will
+export function schaetzung(offen, artikel, ladenId) {
+  const gekauft = kaeufe(artikel);
+  let cent = 0, ohne = 0;
+  for (const a of offen) {
+    const normal = a.preis ? null : normalpreis(a.name, ladenId ?? a.laden, gekauft, a.kg), preis = a.preis || (a.prozent ? rabattPreis(normal, a.prozent) : normal);
+    if (preis) cent += Math.round(preis * a.menge * 100); else ohne++;
+  }
+  return { summe: cent / 100, ohne };
 }
 
 export function verschiebe(liste, i, um) {

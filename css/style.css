@@ -71,6 +71,18 @@ details.erl summary::-webkit-details-marker{display:none}details.erl[open] .pf{t
 .neu{margin-top:12px;padding:0}
 .still{padding:32px 0;text-align:center;color:var(--soft)}
 
+.kosten{margin-bottom:12px}.kosten b{display:block;font-size:26px;line-height:1.2}.kosten small{display:block;color:var(--soft);font-size:15px}
+
+/* Seitenwechsel unten und Inventur */
+body.mitnav{padding-bottom:calc(110px + env(safe-area-inset-bottom,0px))}
+.nav{position:fixed;inset:auto 0 0;z-index:3;background:var(--bg);border-top:1px solid var(--line);padding:6px 0 calc(8px + env(safe-area-inset-bottom,0px))}
+#leiste .nav .in{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.nav button{display:flex;align-items:center;justify-content:center;gap:9px;min-height:52px;border-radius:12px;font-weight:600;color:var(--soft)}
+#leiste .nav svg{width:24px;height:24px}.nav [aria-current]{background:var(--grund);color:#fff}
+.iv{padding:4px 0 14px;border-top:1px solid var(--line)}.iv>button{width:100%;text-align:start;padding:6px 0}.iv b{font-size:19px;font-weight:600;overflow-wrap:anywhere}.iv small{color:var(--soft);font-size:15px;margin-left:6px}.iv .orig{display:block;margin:0}
+.st{display:grid;grid-template-columns:.8fr .7fr 1.25fr .8fr;gap:6px;margin-top:4px}.st button{border-radius:10px;background:var(--key);font-weight:600;font-size:16px;min-height:46px}
+.st [aria-pressed=true]{background:var(--grund);color:#fff;box-shadow:0 0 0 2px var(--akz)}
+
 /* Einkauf: für den kurzen Blick aus der Hand. Große Schrift, ganze Zeile antippbar, Abteilungen wie die Hängeschilder im Laden. */
 .einkauf #kopf{padding-bottom:16px}.einkauf h1{font-size:40px}
 .gross{font-size:24px;font-weight:600;margin-top:2px}
@@ -83,6 +95,8 @@ details.erl summary::-webkit-details-marker{display:none}details.erl[open] .pf{t
 .wz{display:flex;align-items:center;gap:10px;border-bottom:1px solid var(--line)}.wz .ware{flex:1}
 .ware i{flex:none;display:grid;place-items:center;width:46px;height:46px;border-radius:50%;box-shadow:inset 0 0 0 3px var(--akz)}
 .ware i svg{width:30px;height:30px;color:#fff;visibility:hidden}
+.rp{flex:none;width:92px;min-height:60px;border-radius:12px;background:var(--key);font-size:16px;font-weight:600;line-height:1.2}
+.wz:has(.bk-bild) .rp{flex:1 0 100%;min-height:48px;margin:0 0 10px}.wz:has(.bk-bild+.rp){flex-wrap:wrap}
 .ware>span{flex:1}.ware b{display:block;font-size:25px;font-weight:600;line-height:1.2;overflow-wrap:anywhere}
 .mal{color:var(--akz);font-weight:800;white-space:nowrap}
 .ware small,.frageW small{display:block;color:var(--soft);font-size:17px;margin-top:3px}
@@ -112,6 +126,7 @@ section:not(.wagen) .ware.drin{background:light-dark(#dff2e6,#16331f)}
 
 /* Meldung */
 #toast{position:fixed;inset:auto 12px calc(16px + env(safe-area-inset-bottom,0px));max-width:560px;margin:auto;z-index:4;display:flex;align-items:center;justify-content:space-between;gap:12px;background:var(--ink);color:var(--bg);border-radius:14px;padding:8px 8px 8px 18px;min-height:56px;font-weight:600;overflow-wrap:anywhere}
+.mitnav #toast{bottom:calc(80px + env(safe-area-inset-bottom,0px))}
 .einkauf #toast{font-size:18px;bottom:calc(104px + env(safe-area-inset-bottom,0px))}
 #toast button{flex:none;border-radius:9px;padding:0 14px;background:var(--bg);color:var(--ink)}
 
@@ -131,22 +146,32 @@ input,select{display:block;width:100%;min-height:52px;margin-top:6px;padding:0 1
 .wahl button{min-height:46px;padding:4px 14px;border-radius:10px;background:var(--key);font-weight:600;font-size:16px}
 .wahl [aria-pressed=true]{background:var(--grund);color:#fff;box-shadow:0 0 0 2px var(--akz)}
 .gleich{display:grid;grid-auto-flow:column;grid-auto-columns:1fr}.gleich button{padding-inline:4px}
-.mp{display:grid;grid-template-columns:auto minmax(0,1fr);gap:16px}
-.men{display:flex;align-items:center;gap:4px;margin-top:6px}.men button{width:52px;min-height:52px;border-radius:10px;background:var(--key);font-size:28px;line-height:1}.men output{min-width:44px;text-align:center;font-size:26px;font-weight:700}
-#f-preis::placeholder{font-size:16px}
-@media (max-width:350px){.mp{gap:10px}.men{gap:2px}.men button{width:44px}.men output{min-width:32px}#f-preis{padding:0 8px}#f-preis::placeholder{font-size:15px}}
+.men{display:flex;align-items:center;gap:4px;margin-top:6px}.men button{flex:none;width:44px;min-height:52px;border-radius:10px;background:var(--key);font-size:28px;line-height:1}.men output{flex:1;text-align:center;font-size:26px;font-weight:700}
+#f-preis::placeholder{font-size:16px}#f-preis:focus-visible{outline-offset:-2px}
+.pk{display:flex;align-items:center;justify-content:space-between;gap:4px;margin-top:16px;height:22px}.pk label{margin:0}
+/* Schieberegler: Das Feld gleitet unter das gewählte Wort */
+.sr{position:relative;flex:none;display:grid;grid-template-columns:1fr 1fr;width:112px;height:30px;border-radius:15px;background:var(--key)}
+.sr::before{content:"";position:absolute;inset:0 50% 0 0;border-radius:15px;background:var(--grund);box-shadow:inset 0 0 0 1.5px var(--akz);transition:transform .15s}
+.sr:has([data-id=kg][aria-pressed=true])::before{transform:translateX(100%)}
+.sr button{position:relative;min-height:0;font-size:14px;font-weight:600;line-height:30px;color:var(--soft)}.sr button::after{content:"";position:absolute;inset:-10px 0 -4px}
+.sr [aria-pressed=true]{color:#fff}
+.pz{position:relative}.pz input{padding-right:34px}.pz::after{content:"%";position:absolute;right:14px;bottom:13px;font-size:18px;color:var(--soft)}
+.zahlst output{display:flex;align-items:center;height:52px;margin-top:6px;font-size:26px;font-weight:700}
+.zahlst output,.kosten,.lw b{font-variant-numeric:tabular-nums}
+.warn{margin-top:14px;font-size:18px}.warn b{display:block;font-size:20px;margin-bottom:2px}.unten.halb{grid-template-columns:1fr 1fr;margin-top:16px}
+@media (max-width:350px){#f-preis{padding:0 8px}#f-preis::placeholder{font-size:15px}.sr{width:84px}.sr button{font-size:13px}}
 .sagt{min-height:24px;margin-top:12px;color:var(--ink);font-weight:600}.sagt.f{color:var(--red)}.fest .sagt{min-height:0;margin:0}.fest .sagt:not(:empty){margin:8px 0}
 .unten{display:grid;grid-template-columns:2fr 1fr;gap:8px;margin-top:8px}
 .fest{position:sticky;bottom:0;background:var(--bg);margin:0 -16px;padding:4px 16px 8px;border-top:1px solid var(--line)}
 .fest .main{transition:background .15s,color .15s}
 /* Eintragen leuchtet erst, wenn bei „Was?“ etwas steht */
-#f-name:placeholder-shown~.fest .main{background:var(--key);color:var(--ink)}
+#f-name:placeholder-shown~.fest .main,#v-name:placeholder-shown~.fest .main{background:var(--key);color:var(--ink)}
 .jede{display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:52px}.jede small,.pv small{display:block;color:var(--soft);font-size:15px;font-weight:500}
 .jede input{appearance:none;-webkit-appearance:none;flex:none;position:relative;width:56px;height:34px;min-height:0;margin:0;padding:0;border-radius:17px;background:var(--key);cursor:pointer}
 .jede input::after{content:"";position:absolute;top:3px;left:3px;width:25px;height:25px;border-radius:50%;background:var(--soft);transition:transform .15s}
 .jede input:checked{background:var(--ok);border-color:var(--ok)}.jede input:checked::after{background:#fff;transform:translateX(22px)}
 .lw{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;min-height:64px;padding:8px 16px;margin-top:8px;border-radius:12px;background:var(--key);text-align:start;font-weight:600;font-size:20px;overflow-wrap:anywhere}
-.lw small{flex:none;font-size:15px;font-weight:500;color:var(--soft);text-align:end}
+.lw>span{flex:none;text-align:end}.lw b{display:block;font-size:19px}.lw small{display:block;font-size:15px;font-weight:500;color:var(--soft)}
 #blatt section{border-top:1px solid var(--line);margin-top:22px}
 #blatt section h3{font-size:20px;margin-top:16px}
 .hilf{color:var(--soft);font-size:15px;margin-top:4px}
@@ -164,7 +189,7 @@ input,select{display:block;width:100%;min-height:52px;margin-top:6px;padding:0 1
 .wahl .leer{background:none;box-shadow:inset 0 0 0 1.5px var(--soft)}.wahl .voll{flex:1 0 100%;margin-top:0}.wahl .voll input{margin-top:0}.wahl .voll .main{padding:4px 16px}
 .ord small{display:block;color:var(--soft);font-size:14px;font-weight:500}
 section>.wz:last-child{border-bottom:0}
-.zwei{display:grid;grid-template-columns:1fr 1fr}
+.zwei{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
 .gilt{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 0;border-bottom:1px solid var(--line)}
 .gilt b{display:block;font-size:23px;font-weight:600;line-height:1.2;overflow-wrap:anywhere}.gilt small{display:block;color:var(--soft);font-size:17px;margin-top:2px;overflow-wrap:anywhere}
 .gilt .main{flex:none;width:auto;font-size:18px}.abwert{font-size:18px;font-weight:700;margin-top:4px}

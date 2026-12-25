@@ -4,11 +4,13 @@ import { uebersetze } from './sprachen/uebersetzer.js';
 import { oeffne } from './daten/speicher.js';
 import * as Liste from './ansichten/liste.js';
 import * as Einkauf from './ansichten/einkauf.js';
-import { abtWahl, bildFeld, formular, preisPh, wegFrage } from './ansichten/formular.js';
+import { abtWahl, bildFeld, formular, fuss, mengeLabel, preisPh, wegFrage } from './ansichten/formular.js';
 import { verlauf } from './ansichten/verlauf.js';
 import * as Einst from './ansichten/einstellungen.js';
 import { login, nichtFrei } from './ansichten/login.js';
-import { bildGross, esc } from './ansichten/teile.js';
+import * as Inventur from './ansichten/inventur.js';
+import { bildGross, esc, kopfzeile, seitenLeiste, vollFrage } from './ansichten/teile.js';
+import { bestand, gehtAus, vollBei } from './vorrat.js';
 import { istBild, verkleinere } from './bild.js';
 import { ziehe } from './ziehen.js';
 
@@ -21,7 +23,7 @@ let geraet = { sprache: 'de', name: '', offen: {}, einkauf: null };
 try { geraet = { ...geraet, ...JSON.parse(localStorage.getItem(GERAET)) }; } catch { /* frisch anfangen */ }
 const merke = o => { Object.assign(geraet, o); try { localStorage.setItem(GERAET, JSON.stringify(geraet)); } catch { /* gilt dann bis zum Schließen */ } };
 
-let artikel = null, laeden = L.START_LAEDEN, abteilungen = [], konto, ansicht = 'diese', entwurf = null, speicher = null, fehler = '', uhr;
+let artikel = null, laeden = L.START_LAEDEN, abteilungen = [], vorrat = {}, konto, seite = 'liste', ansicht = 'diese', entwurf = null, speicher = null, fehler = '', uhr;
 const t = (k, w) => mitSprache(geraet.sprache)(k, w);
 // zeig: Name in der eingestellten Sprache. zusatz: so wie eingetragen, falls das anders ist (steht meist auf der Packung)
 const uebersetzt = new Map();
@@ -32,7 +34,12 @@ function mitAnzeige(a) {
   return { ...a, zeig: neu ?? a.name, zusatz: neu ? a.name : '' };
 }
 const zeigName = a => mitAnzeige(a).zeig;
-const zustand = () => ({ artikel: artikel?.map(mitAnzeige), laeden, abteilungen, abt, konto, ansicht, t, jetzt: L.montag(), offen: geraet.offen, sprache: geraet.sprache, name: geraet.name, einkauf: geraet.einkauf });
+// Inventur mit Anzeigenamen. offen: steht diese Woche schon auf der Liste
+function waren() {
+  const offen = new Set(L.artikelDerWoche(artikel ?? [], 'diese', L.montag()).filter(a => !a.done).map(a => L.vergleich(a.name)));
+  return bestand(artikel ?? [], vorrat).map(w => ({ ...mitAnzeige(w), offen: offen.has(w.key) }));
+}
+const zustand = () => ({ artikel: artikel?.map(mitAnzeige), bestand: waren(), seite, laeden, abteilungen, abt, konto, ansicht, t, jetzt: L.montag(), offen: geraet.offen, sprache: geraet.sprache, name: geraet.name, einkauf: geraet.einkauf });
 const abt = id => L.abtName(id, abteilungen, t);
 const ladenMit = id => laeden.find(l => l.id === id) ?? { id: 'allgemein' };
 const reiheIn = id => L.reihenfolge(ladenMit(id), abteilungen);
@@ -47,6 +54,8 @@ function zeige() {
   if (z.einkauf?.schritt === 'klaeren' && artikel && !Einkauf.lage(z).fehlt.length) { merke({ einkauf: { ...z.einkauf, schritt: 'kasse' } }); z.einkauf = geraet.einkauf; }
   const mussRein = speicher?.cloud && konto === null, gesperrt = konto?.haushalt === null, kauft = !mussRein && artikel && z.einkauf;
   document.body.classList.toggle('einkauf', !!kauft);
+  const drin = !mussRein && !gesperrt && artikel, zeigtInventur = drin && !kauft && seite === 'inventur';
+  document.body.classList.toggle('mitnav', !!drin && !kauft);
 
   const h = $('hinweis');
   // Safari und die App auf dem Home-Bildschirm haben getrennte Speicher
@@ -55,17 +64,17 @@ function zeige() {
   h.classList.toggle('schlimm', !!fehler);
 
   const f = document.activeElement?.closest('[data-a]'), war = f && !dlg.open ? { ...f.dataset } : null;
-  $('leiste').innerHTML = kauft ? Einkauf.leiste(z) : '';
+  $('leiste').innerHTML = kauft ? Einkauf.leiste(z) : drin ? seitenLeiste(z) : '';
   if (mussRein || gesperrt) {
     $('kopf').innerHTML = `<div class="in"><div class="top stand"><h1>${t('titel')}</h1></div></div>`;
     if (gesperrt) $('haupt').innerHTML = nichtFrei(z);
     else if (!$('f-login')) $('haupt').innerHTML = login(z);
     return;
   }
-  $('kopf').innerHTML = kauft ? Einkauf.kopf(z) : Liste.kopf(z);
-  $('haupt').innerHTML = !artikel ? `<p class="still">${t('laedt')}</p>` : kauft ? Einkauf.einkauf(z) : Liste.liste(z);
+  $('kopf').innerHTML = kauft ? Einkauf.kopf(z) : zeigtInventur ? Inventur.kopf(z) : Liste.kopf(z);
+  $('haupt').innerHTML = !artikel ? `<p class="still">${t('laedt')}</p>` : kauft ? Einkauf.einkauf(z) : zeigtInventur ? Inventur.inventur(z) : Liste.liste(z);
   setzeBilderEin();
-  if (war) [...document.querySelectorAll(`[data-a="${war.a}"]`)].find(b => b.dataset.id === war.id && b.dataset.abt === war.abt)?.focus({ preventScroll: true });
+  if (war) [...document.querySelectorAll(`[data-a="${war.a}"]`)].find(b => b.dataset.id === war.id && b.dataset.abt === war.abt && b.dataset.key === war.key)?.focus({ preventScroll: true });
 }
 
 // Setzt geladene Bilder ein. Bild-ids werden nie neu vergeben, deshalb darf alles im Zwischenspeicher bleiben.
@@ -191,17 +200,42 @@ function nimmZurueck(a) {
 }
 
 const druecke = (feld, wert) => { for (const b of $('blatt').querySelectorAll(`[data-feld="${feld}"]`)) b.setAttribute('aria-pressed', b.dataset.id === wert); };
+function setzeMenge(n) { entwurf.menge = n; $('f-menge').textContent = L.zeigeZahl(n); }
+function setzeEinheit(einheit) {
+  const kg = einheit === 'kg';
+  entwurf.einheit = einheit;
+  druecke('einheit', einheit);
+  $('l-menge').textContent = mengeLabel(t, kg);
+  if (!kg) setzeMenge(Math.max(1, Math.round(entwurf.menge)));
+}
+const zeigeLetztenPreis = () => { $('f-preis').placeholder = preisPh(t, L.letzterPreis($('f-name').value, entwurf.laden, artikel, entwurf.einheit === 'kg')); };
+const zahlst = (preis, prozent) => { const p = L.leseEuro(preis), n = L.leseProzent(String(prozent)); return p && n ? L.zeigeEuro(L.rabattPreis(p, n)) : '–'; };
+const zeigeZahlst = () => { $('f-zahlst').textContent = zahlst($('f-preis').value, $('f-prozent').value); };
+// Welche Rabattfelder zur Auswahl gehören
+function zeigeRabattFelder() {
+  const f = entwurf;
+  $('f-rabatt').hidden = f.laden === 'allgemein';
+  $('f-wieviel').hidden = !L.hatPreisrabatt(f.art);
+  $('f-prozente').hidden = f.wie !== 'prozent';
+  $('f-coupon').hidden = !L.brauchtApp(f.art);
+}
+
+// Etwas ist zuhause voll: erst fragen. weiter: was bei „Trotzdem eintragen“ passiert, lass: bei „Doch nicht“
+let frage = null;
+function frageNach(weiter, lass) { frage = { weiter, lass }; $('blatt').querySelector('[data-a="dochkein"]').focus({ preventScroll: true }); }
+
 // Kennt die App die Ware, ist die Abteilung vom letzten Mal ausgewählt, bis man selbst eine antippt
 function schlageVor() {
   const f = entwurf;
   if (f.id) return;
-  $('f-preis').placeholder = preisPh(t, L.letzterPreis($('f-name').value, f.laden, artikel));
+  if (!f.einheitSelbst) setzeEinheit(L.letzteEinheit($('f-name').value, artikel) ? 'kg' : 'stk');
+  zeigeLetztenPreis();
   if (f.selbst) return;
   f.abt = L.gemerkteAbt($('f-name').value, f.laden, artikel, reiheIn(f.laden));
   druecke('abt', f.abt);
 }
 
-function trageEin(e) {
+function trageEin(e, sicher = false) {
   e?.preventDefault();
   const f = entwurf, name = $('f-name').value.trim(), notiz = $('f-notiz').value.trim(), sagt = $('f-sagt');
   const melde = (k, falsch) => { sagt.textContent = t(k, { x: name }); sagt.classList.toggle('f', falsch); if (falsch) $('f-name').focus(); };
@@ -214,35 +248,47 @@ function trageEin(e) {
   if (ab === undefined) { melde('fEuro', true); return $('f-ab').focus(); }
   const preis = L.leseEuro($('f-preis').value);
   if (preis === undefined) { melde('fPreis', true); return $('f-preis').focus(); }
+  const prozent = L.hatPreisrabatt(art) && f.wie === 'prozent' ? L.leseProzent($('f-prozent').value) ?? undefined : null;
+  if (prozent === undefined) { melde('fProzent', true); return $('f-prozent').focus(); }
   if (f.bildLaeuft) return melde('bildLaedt', false);
+  const voll = !f.id && !sicher && vollBei(waren(), name);
+  if (voll) {
+    $('blatt').querySelector('.fest').innerHTML = `<p class="sagt" id="f-sagt" role="status"></p>${vollFrage(t, voll)}`;
+    return frageNach(() => { zeigeFuss(); trageEin(null, true); }, () => { zeigeFuss(); leereFormular(); });
+  }
   const altesBild = finde(f.id)?.bild, bild = f.bildNeu ? neuesBild(f.bildNeu) : f.bild ?? null;
   if (altesBild && altesBild !== bild) speicher.loescheBild(altesBild);
-  const coupon = { ...L.couponTeil(art, ab, f.aktiv === 'ja'), bild }, jede = $('f-jede').checked;
+  const coupon = { ...L.couponTeil(art, ab, f.aktiv === 'ja'), bild, kg: f.einheit === 'kg', prozent, grund: prozent && preis, vorrat: false }, zahle = prozent ? L.rabattPreis(preis, prozent) : preis, jede = $('f-jede').checked;
 
   if (f.id) {
     const alt = finde(f.id);
     if (alt) {
-      const neu = { ...alt, ...coupon, name, preis, notiz, art, abt: abteilung, woche, menge: f.menge, laden: f.laden, jede, heimat: alt.laden === f.laden ? alt.heimat ?? null : null };
+      const neu = { ...alt, ...coupon, name, preis: zahle, notiz, art, abt: abteilung, woche, menge: f.menge, laden: f.laden, jede, heimat: alt.laden === f.laden ? alt.heimat ?? null : null };
       speicher.setze(neu);
       if (alt.done && jede !== !!alt.jede) { const n = nachfolger(alt); if (jede) legeNach(neu, naechste()); else if (n) speicher.loesche(n.id); }
     }
     return zu();
   }
-  speicher.setze({ ...L.LEER, ...coupon, id: neueId(), name, preis, notiz, art, abt: abteilung, woche, menge: f.menge, laden: f.laden, jede, von: geraet.name, ts: Date.now() });
-  meldeOben(t('hinzugefuegt', { n: f.menge, x: name }));
-  // Für die nächste Ware ist alles wieder leer
-  Object.assign(f, { abt: null, selbst: false, art: 'normal', aktiv: 'nein' });
-  for (const feld of ['abt', 'art', 'aktiv']) druecke(feld, f[feld]);
-  $('f-coupon').hidden = true;
+  speicher.setze({ ...L.LEER, ...coupon, id: neueId(), name, preis: zahle, notiz, art, abt: abteilung, woche, menge: f.menge, laden: f.laden, jede, von: geraet.name, ts: Date.now() });
+  meldeOben(t('hinzugefuegt', { n: L.mengeText({ menge: f.menge, kg: f.einheit === 'kg' }), x: name }));
   merke({ offen: { ...geraet.offen, [f.laden]: true } });
-  f.menge = 1;
-  f.bild = f.bildNeu = null;
+  leereFormular();
+}
+const zeigeFuss = () => { $('blatt').querySelector('.fest').innerHTML = fuss(t, true); };
+// Für die nächste Ware ist alles wieder leer
+function leereFormular() {
+  const f = entwurf;
+  Object.assign(f, { abt: null, selbst: false, einheitSelbst: false, art: 'normal', wie: 'preis', aktiv: 'nein', menge: 1, bild: null, bildNeu: null });
+  for (const feld of ['abt', 'art', 'wie', 'aktiv']) druecke(feld, f[feld]);
+  setzeEinheit('stk');
+  setzeMenge(1);
+  zeigeRabattFelder();
   zeigeBildFeld();
-  $('f-menge').textContent = 1;
-  $('f-name').value = $('f-preis').value = $('f-notiz').value = $('f-ab').value = '';
+  for (const id of ['f-name', 'f-preis', 'f-notiz', 'f-ab', 'f-prozent']) $(id).value = '';
+  zeigeZahlst();
   $('f-jede').checked = false;
   $('f-preis').placeholder = t('preisPh');
-  sagt.textContent = '';
+  $('f-sagt').textContent = '';
   $('f-name').focus();
 }
 
@@ -260,16 +306,24 @@ function neuerLaden(e) {
 // Ungeplantes: direkt in den Wagen, oder noch auf die Liste dieses Ladens
 function spontanRein(e, imWagen = true) {
   e?.preventDefault();
-  const name = $('sp-name').value.trim(), { laden } = geraet.einkauf, jetzt = L.montag();
+  const name = $('sp-name').value.trim(), { laden } = geraet.einkauf;
   if (!name) { $('sp-sagt').textContent = t('fehltName'); return $('sp-name').focus(); }
+  const schon = Einkauf.lage(zustand()).offen.find(a => a.name.toLowerCase() === name.toLowerCase()), voll = !schon && vollBei(waren(), name);
+  if (voll) {
+    blatt(`${kopfzeile(t, name)}${vollFrage(t, voll)}`);
+    return frageNach(() => { zu(); spontanNeu(name, imWagen); }, zu);
+  }
   zu();
-  const schon = Einkauf.lage(zustand()).offen.find(a => a.name.toLowerCase() === name.toLowerCase());
   if (schon) {
     if (!imWagen) return sag(t('doppelt', { x: name }));
     const a = finde(schon.id);
     hakeAb(a, laden);
     return sag(t('imWagenM', { x: name }), () => nimmZurueck(a));
   }
+  spontanNeu(name, imWagen);
+}
+function spontanNeu(name, imWagen) {
+  const { laden } = geraet.einkauf, jetzt = L.montag();
   const neu = { ...L.LEER, id: neueId(), name, laden, abt: L.gemerkteAbt(name, laden, artikel, reiheIn(laden)) ?? 'sonst', woche: jetzt, von: geraet.name, ts: Date.now(), spontan: true };
   speicher.setze(imWagen ? L.hakeAb(neu, jetzt, laden, Date.now()) : neu);
   sag(t(imWagen ? 'imWagenM' : 'aufListeM', { x: name }), () => speicher.loesche(neu.id));
@@ -280,6 +334,47 @@ async function meldeAn(e) {
   $('a-sagt').textContent = '';
   try { await speicher.anmelden($('a-mail').value.trim(), $('a-pw').value); }
   catch (x) { $('a-sagt').textContent = t(L.loginFehler(x.code)); }
+}
+
+// Inventur. w: Ware, wie sie waren() liefert
+const merkeWare = (w, neu) => speicher.setzeVorrat(w.key, { name: w.name, abt: w.eintrag?.abt ?? null, weg: false, stand: w.stand, ts: w.ts, ...neu });
+const findeWare = key => waren().find(w => w.key === key);
+function setzeStand(w, stand) {
+  const zurueck = () => merkeWare(w), offen = L.artikelDerWoche(artikel, 'diese', L.montag()).filter(a => !a.done && L.vergleich(a.name) === w.key);
+  merkeWare(w, { stand, ts: Date.now() });
+  if (gehtAus(stand)) {
+    if (offen.length) return;
+    const a = w.letzter, laden = a ? L.ladenVon({ laden: a.heimat ?? a.laden }, laeden) : 'allgemein';
+    const neu = { ...L.LEER, id: neueId(), name: w.name, laden, abt: w.abt, kg: !!a?.kg, vorrat: true, woche: L.montag(), von: geraet.name, ts: Date.now() };
+    speicher.setze(neu);
+    return sag(t('aufListeM', { x: zeigName(w) }), () => { zurueck(); speicher.loesche(neu.id); });
+  }
+  // Nur was von hier auf die Liste kam, geht auch wieder runter
+  const auto = offen.filter(a => a.vorrat);
+  for (const a of auto) speicher.loesche(a.id);
+  if (auto.length) sag(t('vonListe', { x: zeigName(w) }), () => { zurueck(); auto.forEach(a => speicher.setze(a)); });
+}
+function speichereWare(e) {
+  e.preventDefault();
+  const f = entwurf;
+  if (f.key) { const w = findeWare(f.key); if (w) merkeWare(w, { abt: f.abt }); return zu(); }
+  const name = $('v-name').value.trim(), key = L.vergleich(name), sagt = k => { $('v-sagt').textContent = t(k, { x: name }); $('v-sagt').classList.add('f'); $('v-name').focus(); };
+  if (!name) return sagt('fehltName');
+  if (findeWare(key)) return sagt('wareDa');
+  const letzter = artikel.filter(a => L.vergleich(a.name) === key).sort((a, b) => b.ts - a.ts)[0];
+  setzeStand({ key, name, letzter, eintrag: { abt: f.abt }, abt: f.abt ?? 'sonst', stand: f.stand, ts: Date.now() }, f.stand);
+  zu();
+}
+
+function regalpreis(e) {
+  e.preventDefault();
+  const a = finde(e.target.dataset.id), grund = L.leseEuro($('r-preis').value);
+  if (!grund) { $('r-sagt').textContent = t('fPreis'); return $('r-preis').focus(); }
+  zu();
+  if (!a) return;
+  const preis = L.rabattPreis(grund, a.prozent);
+  speicher.setze({ ...a, grund, preis });
+  sag(t('kostet', { x: zeigName(a), y: L.preisText({ ...a, preis }) }), () => speicher.setze({ ...finde(a.id) ?? a, grund: null, preis: null }));
 }
 
 const setzeLaden = (id, neu) => speicher.setzeHaus({ laeden: laeden.map(l => l.id === id ? { ...l, ...neu } : l) });
@@ -363,21 +458,24 @@ const AKTION = {
   woche(d) { ansicht = d.id; zeige(); scrollTo(0, 0); },
   klapp(d) { merke({ offen: { ...geraet.offen, [d.id]: event.target.closest('button').getAttribute('aria-expanded') !== 'true' } }); zeige(); },
   neu(d) {
-    entwurf = { laden: d.id, selbst: !!d.abt, abt: d.abt ?? null, name: '', preis: '', notiz: '', menge: 1, art: 'normal', ab: '', aktiv: 'nein', wann: geraet.einkauf ? 'diese' : ansicht, jede: false };
+    entwurf = { laden: d.id, selbst: !!d.abt, abt: d.abt ?? null, name: '', preis: '', notiz: '', menge: 1, einheit: 'stk', wie: 'preis', prozent: '', art: 'normal', ab: '', aktiv: 'nein', wann: geraet.einkauf ? 'diese' : ansicht, jede: false };
     blatt(formular(zustand(), entwurf));
     $('f-name').focus();
   },
   aendern(d) {
     const a = finde(d.id);
-    entwurf = { ...a, zeig: zeigName(a), zuletzt: L.letzterPreis(a.name, L.ladenVon(a, laeden), artikel), laden: L.ladenVon(a, laeden), ab: a.ab ? L.zeigeEuro(a.ab) : '', preis: a.preis ? L.zeigeEuro(a.preis) : '', aktiv: a.aktiv ? 'ja' : 'nein', wann: a.woche > L.montag() ? 'naechste' : 'diese' };
+    entwurf = { ...a, zeig: zeigName(a), zuletzt: L.letzterPreis(a.name, L.ladenVon(a, laeden), artikel, a.kg), einheit: a.kg ? 'kg' : 'stk', wie: a.prozent ? 'prozent' : 'preis', prozent: a.prozent ? L.zeigeZahl(a.prozent) : '', laden: L.ladenVon(a, laeden), ab: a.ab ? L.zeigeEuro(a.ab) : '', preis: a.grund ?? a.preis ? L.zeigeEuro(a.grund ?? a.preis) : '', aktiv: a.aktiv ? 'ja' : 'nein', wann: a.woche > L.montag() ? 'naechste' : 'diese' };
     blatt(formular(zustand(), entwurf));
+    zeigeZahlst();
   },
   setz(d) {
     entwurf[d.feld] = d.id;
     if (d.feld === 'abt') entwurf.selbst = true;
     druecke(d.feld, d.id);
-    if (d.feld === 'art') $('f-coupon').hidden = !L.brauchtApp(d.id);
-    if (d.feld === 'laden') { $('f-preis').placeholder = preisPh(t, L.letzterPreis($('f-name').value, d.id, artikel)); $('f-rabatt').hidden = d.id === 'allgemein'; $('f-abt').innerHTML = abtWahl(zustand(), entwurf); }
+    if (d.feld === 'einheit') { entwurf.einheitSelbst = true; setzeEinheit(d.id); zeigeLetztenPreis(); }
+    if (['art', 'wie', 'laden'].includes(d.feld)) zeigeRabattFelder();
+    if (d.feld === 'wie' && d.id === 'prozent') { zeigeZahlst(); $('f-prozent').focus(); }
+    if (d.feld === 'laden') { zeigeLetztenPreis(); $('f-abt').innerHTML = abtWahl(zustand(), entwurf); }
   },
   abtneu() {
     $('f-abt').querySelector('.leer').outerHTML = `<div class="bwf voll"><input id="f-neu" maxlength="40" autocomplete="off" aria-label="${t('abtName')}" placeholder="${esc(t('abtPh'))}"><button type="button" class="main" data-a="abtsetz">${t('eintragen')}</button></div>`;
@@ -392,7 +490,16 @@ const AKTION = {
     $('f-abt').innerHTML = abtWahl(zustand(), entwurf);
     $('f-abt').querySelector('[aria-pressed="true"]').focus();
   },
-  menge(d) { entwurf.menge = Math.max(1, Math.min(99, entwurf.menge + Number(d.id))); $('f-menge').textContent = entwurf.menge; },
+  menge(d) { const um = entwurf.einheit === 'kg' ? 0.25 : 1; setzeMenge(Math.max(um, Math.min(99, entwurf.menge + um * Number(d.id)))); },
+  trotzdem() { frage.weiter(); },
+  dochkein() { frage.lass(); },
+  regal(d) { blatt(Einkauf.regal(zustand(), mitAnzeige(finde(d.id)))); $('r-preis').focus(); },
+
+  seite(d) { seite = d.id; zeige(); scrollTo(0, 0); },
+  stand(d) { const w = findeWare(d.key); if (w && w.stand !== d.id) setzeStand(w, d.id); },
+  ware(d) { const w = findeWare(d.key); entwurf = { key: w.key, zeig: w.zeig, laden: 'allgemein', abt: w.abt }; blatt(Inventur.wareBlatt(zustand(), entwurf)); },
+  wareneu() { entwurf = { laden: 'allgemein', abt: null, stand: 'da' }; blatt(Inventur.wareBlatt(zustand(), entwurf)); $('v-name').focus(); },
+  wareweg() { const w = findeWare(entwurf.key); zu(); if (!w) return; merkeWare(w, { weg: true }); sag(t('wareWegM', { x: w.zeig }), () => merkeWare(w)); },
   // Steht noch etwas im Feld, wird es erst eingetragen
   fertig() {
     const etwas = () => entwurf && ($('f-name').value.trim() || entwurf.bildNeu || entwurf.bildLaeuft);
@@ -428,7 +535,7 @@ const AKTION = {
   },
 
   start() { blatt(Einkauf.ladenWahl(zustand())); },
-  los(d) { merke({ einkauf: { laden: d.id, start: Date.now() } }); ansicht = 'diese'; $('toast').hidden = true; zu(); scrollTo(0, 0); wach(); },
+  los(d) { merke({ einkauf: { laden: d.id, start: Date.now() } }); ansicht = 'diese'; seite = 'liste'; $('toast').hidden = true; zu(); scrollTo(0, 0); wach(); },
   aktiviert(d) { speicher.setze({ ...finde(d.id), aktiv: true }); },
   spontan() { blatt(Einkauf.spontan(zustand())); $('sp-name').focus(); },
   spontanspaeter() { spontanRein(null, false); },
@@ -462,7 +569,7 @@ const AKTION = {
   laden(d) { blatt(Einst.ladenSeite(zustand(), laeden.find(l => l.id === d.id))); },
   ladenfrage(d) { neuImBlatt(Einst.ladenSeite(zustand(), laeden.find(l => l.id === d.id), true)); dlg.scrollTop = dlg.scrollHeight; },
   ladenweg(d) {
-    for (const a of artikel) if (a.laden === d.id) speicher.setze({ ...a, ...L.couponTeil('normal'), laden: 'allgemein', art: 'normal', notiz: [a.art !== 'normal' && t(a.art), a.notiz].filter(Boolean).join(' ').slice(0, 60) });
+    for (const a of artikel) if (a.laden === d.id) speicher.setze({ ...a, ...L.couponTeil('normal'), laden: 'allgemein', art: 'normal', prozent: null, grund: null, preis: a.grund ?? a.preis ?? null, notiz: [a.art !== 'normal' && t(a.art) + (a.prozent ? ` −${L.zeigeZahl(a.prozent)} %` : ''), a.notiz].filter(Boolean).join(' ').slice(0, 60) });
     speicher.setzeHaus({ laeden: laeden.filter(l => l.id !== d.id), abteilungen: abteilungen.filter(e => e.laden !== d.id) });
     blatt(Einst.einstellungen(zustand()));
   },
@@ -496,9 +603,12 @@ const AKTION = {
 };
 
 document.addEventListener('click', e => { const b = e.target.closest('[data-a]'); if (b) AKTION[b.dataset.a](b.dataset); });
-document.addEventListener('submit', e => ({ 'f-artikel': trageEin, 'f-spontan': spontanRein, 'f-laden': neuerLaden, 'f-abteilung': abteilungDazu, 'f-abtname': abteilungNennen, 'f-login': meldeAn })[e.target.id]?.(e));
+document.addEventListener('submit', e => ({ 'f-artikel': trageEin, 'f-spontan': spontanRein, 'f-ware': speichereWare, 'f-regal': regalpreis, 'f-laden': neuerLaden, 'f-abteilung': abteilungDazu, 'f-abtname': abteilungNennen, 'f-login': meldeAn })[e.target.id]?.(e));
 document.addEventListener('input', e => {
-  if (e.target.id === 'f-name') schlageVor();
+  if (e.target.id === 'f-name') { schlageVor(); if (e.target.form.querySelector('.warn')) zeigeFuss(); }
+  if (e.target.id === 'f-preis' || e.target.id === 'f-prozent') zeigeZahlst();
+  if (e.target.id === 'r-preis') $('r-zahlst').textContent = zahlst(e.target.value, e.target.dataset.prozent);
+  if (e.target.id === 'v-name' && !entwurf.selbst) { entwurf.abt = L.gemerkteAbt(e.target.value, null, artikel, reiheIn('allgemein')); druecke('abt', entwurf.abt); }
   const m = e.target.closest('form')?.querySelector('.sagt'); if (m) { m.textContent = ''; } });
 document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.id === 'f-neu') { e.preventDefault(); AKTION.abtsetz(); } });
 document.addEventListener('change', e => {
@@ -513,7 +623,7 @@ for (const [ziel, was] of [[document, 'visibilitychange'], [window, 'online'], [
 zeige();
 wach();
 oeffne({
-  daten(d) { artikel = d.artikel; laeden = d.laeden ?? L.START_LAEDEN; abteilungen = d.abteilungen ?? []; fehler = ''; zeige(); raeumeBilder(); },
+  daten(d) { artikel = d.artikel; laeden = d.laeden ?? L.START_LAEDEN; abteilungen = d.abteilungen ?? []; vorrat = d.vorrat ?? {}; fehler = ''; zeige(); raeumeBilder(); },
   konto(k) {
     if (!k || k.haushalt !== konto?.haushalt) { artikel = null; fehler = ''; if (dlg.open) zu(); }
     konto = k; zeige();

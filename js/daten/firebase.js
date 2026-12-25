@@ -18,7 +18,7 @@ export async function oeffne(config, cb) {
   const pruefe = p => p.catch(e => { console.error(e); cb.fehler(e.code === 'permission-denied' ? 'fRechte' : 'fSpeicher'); });
 
   const kaputt = e => { console.error(e); cb.fehler(e.code === 'permission-denied' ? 'fRechte' : 'fLaden'); };
-  const melde = () => { if (artikel && einst) cb.daten({ artikel, laeden: einst.laeden ?? null, abteilungen: einst.abteilungen ?? null }); };
+  const melde = () => { if (artikel && einst) cb.daten({ artikel, laeden: einst.laeden ?? null, abteilungen: einst.abteilungen ?? null, vorrat: einst.vorrat ?? null }); };
   function schliesse() {
     stopp.forEach(f => f());
     stopp = []; haus = alle = artikel = null; einst = undefined;
@@ -62,6 +62,8 @@ export async function oeffne(config, cb) {
     ohneBild: id => F.updateDoc(F.doc(alle, id), { bild: null }).catch(e => { if (e.code !== 'not-found') console.error(e); }),
     loescheBild: id => pruefe(F.deleteDoc(bildDok(id))),
     setzeHaus: teil => pruefe(F.setDoc(haus, teil, { merge: true })),
+    // merge greift auch innerhalb von vorrat: Zwei Handys können gleichzeitig Verschiedenes antippen
+    setzeVorrat: (key, eintrag) => pruefe(F.setDoc(haus, { vorrat: { [key]: eintrag } }, { merge: true })),
     anmelden: (email, pw) => A.signInWithEmailAndPassword(auth, email, pw),
     passwortNeu: email => A.sendPasswordResetEmail(auth, email),
     abmelden: () => A.signOut(auth)

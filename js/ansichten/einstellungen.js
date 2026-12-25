@@ -21,7 +21,7 @@ export const ladenDazu = z => kopfzeile(z.t, z.t('neuLaden')) + ladenNeu(z);
 // Neue Abteilung in Laden l
 export function abtDazu(z, l) {
   const { t } = z, r = reihenfolge(l, z.abteilungen);
-  return `<form id="f-abteilung" data-laden="${esc(l.id)}" novalidate>${kopfzeile(t, t('abtDazu')).replace('data-a="zu"', 'type="button" data-a="zu"')}
+  return `<form id="f-abteilung" data-laden="${esc(l.id)}" novalidate>${kopfzeile(t, t('abtDazu'))}
   <label for="n-name">${t('abtName')}</label><input id="n-name" maxlength="40" autocomplete="off" placeholder="${esc(t('abtPh'))}">
   <label for="n-nach">${t('abtNach')}</label><select id="n-nach"><option value="">${t('ganzVorn')}</option>${r.map(a => `<option value="${esc(a)}" ${a === r.at(-2) ? 'selected' : ''}>${t('nach', { x: esc(z.abt(a)) })}</option>`).join('')}</select>
   <p class="lab" id="l-gilt">${t('gilt')}</p><div class="wahl gleich" role="group" aria-labelledby="l-gilt"><button type="button" data-a="gilt" data-id="${esc(l.id)}" aria-pressed="true">${t('nurBei', { x: esc(l.name) })}</button><button type="button" data-a="gilt" data-id="" aria-pressed="false">${t('alleLaeden')}</button></div>
@@ -30,7 +30,7 @@ export function abtDazu(z, l) {
 // Abteilung id umbenennen oder löschen, aufgerufen von der Seite des Ladens l
 export function abtSeite(z, id, l, frage) {
   const { t } = z, e = z.abteilungen.find(x => x.id === id), eingebaut = ABTEILUNGEN.includes(id), daten = `data-id="${esc(id)}" data-laden="${esc(l.id)}"`;
-  return `<form id="f-abtname" ${daten} novalidate>${kopfzeile(t, z.abt(id)).replace('data-a="zu"', 'type="button" data-a="zu"')}
+  return `<form id="f-abtname" ${daten} novalidate>${kopfzeile(t, z.abt(id))}
   <label for="n-name">${t('abtName')}</label><input id="n-name" maxlength="40" autocomplete="off" value="${esc(z.abt(id))}"><p class="hilf">${e?.laden ? t('giltNur', { x: esc(l.name) }) : t('giltAlle')}</p>
   <p class="sagt f" id="n-sagt" role="status"></p><div class="unten"><button class="main">${t('speichern')}</button><button type="button" class="main sec" data-a="laden" data-id="${esc(l.id)}">${t('zurueckK')}</button></div></form>
   ${frage ? `<div class="frage"><p>${t('abtWegFrage')}</p><div class="unten"><button class="main sec" data-a="abt" ${daten}>${t('behalten')}</button><button class="main" data-a="abtweg" ${daten}>${t('loeschen')}</button></div></div>`

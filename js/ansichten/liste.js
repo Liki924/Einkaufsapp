@@ -1,5 +1,6 @@
-import { alsDatum, artikelDerWoche, gruppiere, istAlt, ladenVon, plusWochen, preisUndNotiz, reihenfolge } from '../logik.js';
-import { PLUS, REGLER, TEILEN, abWert, esc, zeile } from './teile.js';
+import { alsDatum, artikelDerWoche, gruppiere, istAlt, ladenVon, mengeText, plusWochen, preisUndNotiz, reihenfolge, schaetzung, zeigeEuro } from '../logik.js';
+import { vollBei } from '../vorrat.js';
+import { PLUS, REGLER, TEILEN, esc, rabattName, zeile } from './teile.js';
 
 const spanne = w => {
   const f = d => `${d.getDate()}.${d.getMonth() + 1}.`, von = alsDatum(w), bis = alsDatum(w);
@@ -17,8 +18,8 @@ export function kopf(z) {
 export function teilText(z) {
   const { t } = z, offen = artikelDerWoche(z.artikel, z.ansicht, z.jetzt).filter(a => !a.done);
   const punkt = a => {
-    const rabatt = a.art === 'normal' ? '' : ` (${t(a.art)}${abWert(t, a)}${istAlt(a, z.jetzt) ? `, ${t('alt')}` : ''})`;
-    return `• ${a.menge > 1 ? `${a.menge}x ` : ''}${[a.zeig, a.zusatz, preisUndNotiz(t, a)].filter(Boolean).join(', ')}${rabatt}`;
+    const rabatt = a.art === 'normal' ? '' : ` (${rabattName(t, a)}${istAlt(a, z.jetzt) ? `, ${t('alt')}` : ''})`;
+    return `• ${a.kg || a.menge > 1 ? `${mengeText(a)} ` : ''}${[a.zeig, a.zusatz, preisUndNotiz(t, a)].filter(Boolean).join(', ')}${rabatt}`;
   };
   const teile = [...z.laeden, { id: 'allgemein', name: t('allgemein') }].map(l => {
     const hier = gruppiere(offen.filter(a => ladenVon(a, z.laeden) === l.id), reihenfolge(l, z.abteilungen)).flatMap(([, liste]) => liste);
@@ -26,6 +27,12 @@ export function teilText(z) {
   }).filter(Boolean);
   const woche = z.ansicht === 'naechste' ? plusWochen(z.jetzt, 1) : z.jetzt;
   return teile.length ? [`${t('teilTitel')} ${spanne(woche)}`, ...teile].join('\n\n') : '';
+}
+
+function kosten(z, offen) {
+  const { t } = z, { summe, ohne } = schaetzung(offen, z.artikel);
+  if (!summe) return `<p class="kosten"><small>${t('kostenLeer')}</small></p>`;
+  return `<p class="kosten"><b>${t('kosten', { x: zeigeEuro(summe) })}</b>${ohne ? `<small>${ohne === 1 ? t('kostenOhne1') : t('kostenOhne', { n: ohne })}</small>` : ''}</p>`;
 }
 
 export function liste(z) {
@@ -36,10 +43,10 @@ export function liste(z) {
     const plusText = laden.id === 'allgemein' ? t('plusA') : t('plus', { x: esc(name) });
     return `<section class="bereich"><div class="bk"><button data-a="klapp" data-id="${id}" aria-expanded="${auf}"><i class="pf"></i><h2>${esc(name)}</h2><span class="z">${hier.length || t('leer')}</span></button>
     <button class="plus" data-a="neu" data-id="${id}" aria-label="${plusText}">${PLUS}</button></div>
-    ${auf ? `<div class="in-b">${gruppiere(hier, reihenfolge(laden, z.abteilungen)).map(([abt, l]) => `<div class="abt"><h3>${esc(z.abt(abt))}</h3><button data-a="neu" data-id="${id}" data-abt="${abt}" aria-label="${plusText}, ${esc(z.abt(abt))}">${PLUS}</button></div>${l.map(a => zeile(t, a, { haken: diese, alt: istAlt(a, z.jetzt) })).join('')}`).join('')
+    ${auf ? `<div class="in-b">${gruppiere(hier, reihenfolge(laden, z.abteilungen)).map(([abt, l]) => `<div class="abt"><h3>${esc(z.abt(abt))}</h3><button data-a="neu" data-id="${id}" data-abt="${abt}" aria-label="${plusText}, ${esc(z.abt(abt))}">${PLUS}</button></div>${l.map(a => zeile(t, a, { haken: diese, alt: istAlt(a, z.jetzt), voll: vollBei(z.bestand, a.name) })).join('')}`).join('')
       || `<button class="link" data-a="neu" data-id="${id}">${plusText}</button>`}</div>` : ''}</section>`;
   };
-  return `${diese && offen.length ? `<button class="main" data-a="start">${t('start')}</button>` : ''}
+  return `${diese && offen.length ? `${kosten(z, offen)}<button class="main" data-a="start">${t('start')}</button>` : ''}
   ${bereich({ id: 'allgemein' }, t('allgemein'))}${z.laeden.map(l => bereich(l, l.name)).join('')}
   <button class="link neu" data-a="neuladen">${t('neuLaden')}</button><br><button class="link neu" data-a="verlauf">${t('verlauf')}</button>
   ${fertig.length ? `<details class="erl" id="erl" ${z.offen._erl ? 'open' : ''}><summary><i class="pf"></i>${t('erledigt')} (${fertig.length})</summary>${fertig.map(a => zeile(t, a, { haken: diese })).join('')}</details>` : ''}`;
