@@ -8,7 +8,6 @@ export function abtWahl(z, f) {
 }
 
 export const bildFeld = ({ t }, f) => `${f.bildNeu || f.bild ? `<img class="vorschau" ${f.bildNeu ? `src="${esc(f.bildNeu)}"` : `data-bild="${esc(f.bild)}"`} alt="">` : ''}<div class="bildk"><label class="main sec">${t(f.bildNeu || f.bild ? 'bildAnders' : 'bildDazu')}<input type="file" id="f-datei" accept="image/*"></label>${f.bildNeu || f.bild ? `<button type="button" class="link" data-a="bildweg">${t('bildWeg')}</button>` : ''}</div>`;
-export const merkZeile = (z, f) => `<span>${z.t('merk', { x: `<b>${esc(z.abt(f.abt))}</b>` })}</span><button type="button" class="link" data-a="abtoffen">${z.t('aendereAbt')}</button>`;
 
 // f: Entwurf des Artikels. Mit f.id wird geändert, ohne wird neu eingetragen.
 export function formular(z, f) {
@@ -18,12 +17,13 @@ export function formular(z, f) {
   const titel = neu ? (laden ? t('bei', { x: laden.name }) : t('allgemein')) : t('aendern');
   return `<form id="f-artikel" novalidate>${kopfzeile(t, titel).replace('data-a="zu"', 'type="button" data-a="zu"')}
   <label for="f-name">${t('name')}</label><input id="f-name" maxlength="80" autocomplete="off" enterkeyhint="done" placeholder="${esc(t('namePh'))}" value="${esc(f.name)}">
-  <div id="f-merk" class="merk" role="status" hidden></div><div id="f-abtW">${lab('abt', 'abt')}<div class="wahl" id="f-abt" role="group" aria-labelledby="l-abt">${abtWahl(z, f)}</div></div>
+  ${lab('abt', 'abt')}<div class="wahl" id="f-abt" role="group" aria-labelledby="l-abt">${abtWahl(z, f)}</div>
   ${neu ? '' : `${lab('laden', 'wo')}${wahl('laden', [['allgemein', t('allgemein')], ...z.laeden.map(l => [l.id, l.name])])}${lab('wann', 'wann')}${wahl('wann', ['diese', 'naechste'].map(w => [w, t(w)]), 'gleich')}`}
   <div id="f-rabatt" ${f.laden === 'allgemein' ? 'hidden' : ''}>${lab('art', 'art')}${wahl('art', ARTEN.map(a => [a, t(a)]), 'zwei')}
   <div id="f-coupon" ${brauchtApp(f.art) ? '' : 'hidden'}>${lab('aktiv', 'aktivF')}${wahl('aktiv', [['ja', t('aktivJa')], ['nein', t('aktivNein')]], 'gleich')}
   <label for="f-ab">${t('abF')}</label><input id="f-ab" inputmode="decimal" maxlength="10" autocomplete="off" placeholder="${esc(t('abPh'))}" value="${esc(f.ab)}"></div></div>
   <p class="lab">${t('menge')}</p><div class="men"><button type="button" data-a="menge" data-id="-1" aria-label="${t('weniger')}">−</button><output id="f-menge">${esc(f.menge)}</output><button type="button" data-a="menge" data-id="1" aria-label="${t('mehr')}">+</button></div>
+  <label for="f-preis">${t('preis')}</label><input id="f-preis" inputmode="decimal" maxlength="10" autocomplete="off" placeholder="${esc(t('preisPh'))}" value="${esc(f.preis)}">
   <label for="f-notiz">${t('notiz')}</label><input id="f-notiz" maxlength="60" autocomplete="off" placeholder="${esc(t('notizPh'))}" value="${esc(f.notiz)}">
   <p class="lab">${t('bildF')}</p><div id="f-bild">${bildFeld(z, f)}</div>
   <div class="fest"><p class="sagt" id="f-sagt" role="status"></p><div class="unten"><button class="main">${t(neu ? 'eintragen' : 'speichern')}</button>

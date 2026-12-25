@@ -1,4 +1,4 @@
-import { brauchtApp, zeigeEuro } from '../logik.js';
+import { brauchtApp, zeigeEuro, preisUndNotiz } from '../logik.js';
 
 export const esc = s => String(s ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 const svg = d => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;
@@ -14,7 +14,7 @@ export const bildGross = (t, a) => `${kopfzeile(t, a.zeig)}<img class="gross-bil
 
 // opt: {haken, alt}
 export function zeile(t, a, opt) {
-  const info = [a.zusatz, a.notiz, brauchtApp(a.art) && !a.aktiv && !a.done && t('nichtAktiv'), a.von && t('von', { x: a.von })].filter(Boolean).join(', ');
+  const info = [a.zusatz, preisUndNotiz(a), brauchtApp(a.art) && !a.aktiv && !a.done && t('nichtAktiv'), a.von && t('von', { x: a.von })].filter(Boolean).join(', ');
   const tag = a.art !== 'normal'
     ? `<span class="tag ${a.art} ${opt.alt ? 'alt' : ''}">${t(a.art)}${abWert(t, a)}${opt.alt ? `, ${t('alt')}` : ''}</span>`
     : '';

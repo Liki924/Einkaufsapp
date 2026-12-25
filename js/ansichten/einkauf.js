@@ -1,5 +1,5 @@
 // Einkaufsmodus: drei Schritte, je ein Bildschirm. liste (einsammeln), klaeren (was fehlt?), kasse (App vorzeigen).
-import { artikelDerWoche, einkaufsArtikel, gruppiere, istAlt, kassenCoupons, ladenVon, reihenfolge } from '../logik.js';
+import { artikelDerWoche, einkaufsArtikel, gruppiere, istAlt, kassenCoupons, ladenVon, reihenfolge, preisUndNotiz } from '../logik.js';
 import { HAKEN, PLUS, abWert, anzahl, bildKnopf, esc, kopfzeile } from './teile.js';
 
 // Was in diesem Laden zu holen ist, und was seit dem Start im Wagen liegt
@@ -15,11 +15,12 @@ const laden = z => z.laeden.find(l => l.id === z.einkauf.laden);
 const nameMitMenge = a => `${a.menge > 1 ? `<span class="mal">${esc(a.menge)}×</span> ` : ''}${esc(a.zeig)}`;
 const eingetragen = a => a.zusatz ? `<small class="orig">${esc(a.zusatz)}</small>` : '';
 
+const mitDoppelpunkt = a => preisUndNotiz(a) ? `: ${esc(preisUndNotiz(a))}` : '';
 function rabatt(z, a) {
   const { t } = z;
-  if (a.art === 'normal') return `<small>${esc([t('normal'), a.notiz].filter(Boolean).join(', '))}</small>`;
+  if (a.art === 'normal') return `<small>${esc([t('normal'), preisUndNotiz(a)].filter(Boolean).join(', '))}</small>`;
   const alt = istAlt(a, z.jetzt);
-  return `<span class="tag ${a.art} ${alt ? 'alt' : ''}">${t(a.art)}${abWert(t, a)}${a.notiz ? `: ${esc(a.notiz)}` : ''}${alt ? `, ${t('alt')}` : ''}</span>`;
+  return `<span class="tag ${a.art} ${alt ? 'alt' : ''}">${t(a.art)}${abWert(t, a)}${mitDoppelpunkt(a)}${alt ? `, ${t('alt')}` : ''}</span>`;
 }
 
 export function kopf(z) {
@@ -55,7 +56,7 @@ export const appName = (t, l) => l.app || t('appVon', { x: l.name });
 function kasse(z) {
   const { t } = z, { bereit, fehlt } = kassenCoupons(lage(z).wagen), app = esc(appName(t, laden(z)));
   if (!bereit.length && !fehlt.length) return `<p class="satz">${t('keinCoupon')}</p>`;
-  const reihe = (a, knopf) => `<div class="gilt"><div><b>${nameMitMenge(a)}</b>${eingetragen(a)}<small>${t(a.art)}${a.notiz ? `: ${esc(a.notiz)}` : ''}</small>${a.ab ? `<p class="abwert">${t('giltAb', { x: esc(abWert(t, a).trim()) })}</p>` : ''}</div>${knopf}</div>`;
+  const reihe = (a, knopf) => `<div class="gilt"><div><b>${nameMitMenge(a)}</b>${eingetragen(a)}<small>${t(a.art)}${mitDoppelpunkt(a)}</small>${a.ab ? `<p class="abwert">${t('giltAb', { x: esc(abWert(t, a).trim()) })}</p>` : ''}</div>${knopf}</div>`;
   return `${fehlt.length ? `<p class="satz">${t('ersAktivieren', { x: app })}</p>${fehlt.map(a => reihe(a, `<button class="main" data-a="aktiviert" data-id="${esc(a.id)}" aria-label="${esc(a.zeig)}: ${t('istAktiv')}">${t('istAktiv')}</button>`)).join('')}` : ''}
   <div class="bon"><h2>${t('zeigApp', { x: app })}</h2><p>${t('zeigAppK')}</p></div>
   ${bereit.length ? `<p class="satz">${t('damitGilt')}</p>${bereit.map(a => reihe(a, `<i class="ok">${HAKEN}</i>`)).join('')}` : ''}`;

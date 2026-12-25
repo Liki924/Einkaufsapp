@@ -1,5 +1,5 @@
 /* Farben aus dem Logo: Dunkelgrün als Grundton, helles Grün nur für den Einkauf, Gelb nur für Coupon und Angebot. */
-:root{color-scheme:light dark;--bg:light-dark(#fff,#0c1410);--ink:light-dark(#10211a,#eef6f1);--soft:light-dark(#52645b,#a6b8ae);--line:light-dark(#d9e3dd,#2a3a32);--key:light-dark(#eaf2ed,#1d2b24);--grund:light-dark(#013525,#0b3d2b);--akz:light-dark(#00543a,#8cf63f);--yel:#ffd02e;--ok:#1c7a43;--red:light-dark(#b3171e,#ff8a8c)}
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0c1410);--ink:light-dark(#10211a,#eef6f1);--soft:light-dark(#52645b,#a6b8ae);--line:light-dark(#d9e3dd,#2a3a32);--key:light-dark(#eaf2ed,#1d2b24);--grund:light-dark(#013525,#0b3d2b);--akz:light-dark(#00543a,var(--lime));--yel:#ffd02e;--lime:#8cf63f;--ok:#1c7a43;--red:light-dark(#b3171e,#ff8a8c)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
@@ -114,6 +114,9 @@ section:not(.wagen) .ware.drin{background:light-dark(#dff2e6,#16331f)}
 .einkauf #toast{font-size:18px;bottom:calc(104px + env(safe-area-inset-bottom,0px))}
 #toast button{flex:none;border-radius:9px;padding:0 14px;background:var(--bg);color:var(--ink)}
 
+#oben{position:fixed;inset:calc(10px + env(safe-area-inset-top,0px)) 12px auto;width:auto;max-width:560px;margin:0 auto;border:0;border-radius:14px;padding:16px 18px;background:var(--lime);color:#10211a;font-size:19px;font-weight:700;line-height:1.25;text-align:center;overflow-wrap:anywhere;box-shadow:0 6px 24px #0006}
+#oben:popover-open{animation:rein .2s ease-out}@keyframes rein{from{transform:translateY(-120%)}}
+
 /* Blatt von unten */
 dialog{border:0;padding:0;background:var(--bg);color:var(--ink);width:min(100%,560px);max-width:100%;max-height:94%;margin:auto auto 0;border-radius:20px 20px 0 0;overflow-y:auto;overscroll-behavior:contain}
 dialog::backdrop{background:#000a}
@@ -132,6 +135,9 @@ textarea{height:96px;padding:10px 12px;font:15px/1.4 ui-monospace,Menlo,monospac
 .sagt{min-height:24px;margin-top:12px;color:var(--ink);font-weight:600}.sagt.f{color:var(--red)}
 .unten{display:grid;grid-template-columns:2fr 1fr;gap:8px;margin-top:8px}
 .fest{position:sticky;bottom:0;background:var(--bg);margin:0 -16px;padding:4px 16px 8px;border-top:1px solid var(--line)}
+.fest .main{transition:background .15s,color .15s}
+/* Sobald bei „Was?“ etwas steht, leuchtet der Knopf */
+#f-name:not(:placeholder-shown)~.fest .main:not(.sec){background:var(--lime);color:#10211a}
 .lw{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;min-height:64px;padding:8px 16px;margin-top:8px;border-radius:12px;background:var(--key);text-align:start;font-weight:600;font-size:20px;overflow-wrap:anywhere}
 .lw small{flex:none;font-size:15px;font-weight:500;color:var(--soft);text-align:end}
 #blatt section{border-top:1px solid var(--line);margin-top:22px}
@@ -153,7 +159,6 @@ section>.wz:last-child{border-bottom:0}
 .gilt b{display:block;font-size:23px;font-weight:600;line-height:1.2;overflow-wrap:anywhere}.gilt small{display:block;color:var(--soft);font-size:17px;margin-top:2px;overflow-wrap:anywhere}
 .gilt .main{flex:none;width:auto;font-size:18px}.abwert{font-size:18px;font-weight:700;margin-top:4px}
 .gilt .ok{flex:none;display:grid;place-items:center;width:36px;height:36px;border-radius:50%;background:var(--ok);color:#fff}.gilt .ok svg{width:23px;height:23px}
-.merk{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:14px;padding:4px 14px;min-height:56px;border-radius:10px;background:var(--key)}.merk b{font-weight:700}.merk .link{flex:none;min-height:48px}
 .bk-bild{flex:none;width:52px;height:52px;border-radius:8px;overflow:hidden;background:var(--key)}.bk-bild img{display:block;width:100%;height:100%;object-fit:cover}
 .bk-bild img:not([src]),.vorschau:not([src]),.gross-bild:not([src]){visibility:hidden}
 .wz .bk-bild{width:84px;height:84px;margin-block:8px}.frageW .bk-bild{display:block;width:100%;height:auto;max-height:120px;margin-top:12px}.frageW .bk-bild img{max-height:120px;object-fit:contain}

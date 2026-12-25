@@ -2,8 +2,8 @@
 export default {
   titel: 'Einkaufsliste+', einst: 'Einstellungen', diese: 'Diese Woche', naechste: 'Nächste Woche', allgemein: 'Allgemein',
   start: 'Einkauf starten', leer: 'leer', erledigt: 'Erledigt', plus: 'Bei {x} eintragen', plusA: 'Allgemein eintragen', neuLaden: 'Laden hinzufügen',
-  bei: 'Bei {x}', name: 'Was?', namePh: 'z. B. Sonnenblumenkernbrot', abt: 'Abteilung', menge: 'Menge', weniger: 'Weniger', mehr: 'Mehr', art: 'Rabatt?', notiz: 'Preis oder Notiz', notizPh: 'z. B. 1,99 €',
-  normal: 'Kein Rabatt', coupon: 'Coupon', angebot: 'Angebot', alt: 'vielleicht abgelaufen', eintragen: 'Eintragen', fertig: 'Fertig', eingetragen: '{x} steht drauf. Gleich das Nächste?', doppelt: '{x} steht hier schon auf der Liste.', fehltName: 'Schreib kurz rein, was du brauchst.',
+  bei: 'Bei {x}', name: 'Was?', namePh: 'z. B. Eier 12 Pack', abt: 'Abteilung', menge: 'Menge', weniger: 'Weniger', mehr: 'Mehr', art: 'Rabatt?', preis: 'Preis', preisPh: 'z. B. 1,99', fPreis: 'Schreib beim Preis nur einen Betrag, zum Beispiel 1,99.', notiz: 'Notiz', notizPh: 'z. B. 2 für 3 €',
+  normal: 'Kein Rabatt', coupon: 'Coupon', angebot: 'Angebot', alt: 'vielleicht abgelaufen', eintragen: 'Eintragen', fertig: 'Fertig', hinzugefuegt: '{n}x {x} hinzugefügt!', doppelt: '{x} steht hier schon auf der Liste.', fehltName: 'Schreib kurz rein, was du brauchst.',
   aendern: 'Artikel ändern', wo: 'Wo kaufen?', wann: 'Wann?', speichern: 'Speichern', loeschen: 'Löschen', geloescht: '{x} gelöscht', undo: 'Rückgängig', von: 'von {x}', schliessen: 'Schließen',
   woBist: 'Wo kaufst du ein?', sachen: '{n} Sachen', sache1: '1 Sache', wagen: 'Im Wagen', 
   ende: 'Einkauf beendet. {a} gekauft, {b} noch offen.', abhaken: '{x} abhaken', zurueck: '{x} zurück auf die Liste',
@@ -21,7 +21,6 @@ export default {
   appF: 'App für Coupons', appHilf: 'Diese App wird an der Kasse vorgezeigt.', appVon: '{x}-App', ersAktivieren: 'Erst noch in {x} aktivieren:', istAktiv: 'Ist aktiviert', zeigApp: '{x} vorzeigen', zeigAppK: 'Öffne die App, bevor du bezahlst.', damitGilt: 'Damit gelten:', giltAb: 'Gilt nur {x} Einkauf',
   spontan: 'Spontan', spontanT: 'Spontan mitgenommen', spontanPh: 'z. B. Schokolade', spontanJa: 'Liegt im Wagen', spontanNein: 'Muss ich noch holen', spontanNeinK: 'Kommt auf die Liste', aufListeM: '{x} steht auf der Liste',
   reiheHilf: 'Halt den Griff rechts fest und zieh. So, wie du durch den Laden läufst.', ladenHilf: 'Tipp auf einen Laden, um seine Abteilungen zu ordnen.', zieh: '{x} verschieben',
-  merk: 'Kommt zu {x}, wie letztes Mal.', aendereAbt: 'Ändern',
   bildF: 'Bild, wenn du magst (wird nach der Woche gelöscht)', bildDazu: 'Foto oder Screenshot wählen', bildAnders: 'Anderes Bild', bildWeg: 'Entfernen', bildZeig: '{x}: Bild groß zeigen', bildLaedt: 'Bild wird vorbereitet …', fBild: 'Das Bild lässt sich nicht öffnen. Nimm ein anderes.',
   zumHome: 'Du bist im Browser. Tipp auf Teilen, dann „Zum Home-Bildschirm“, und nutz die App nur von dort.',
   a_obst: 'Obst und Gemüse', a_brot: 'Backwaren', a_fruehstueck: 'Müsli und Aufstrich', a_backen: 'Backzutaten', a_grund: 'Nudeln, Reis, Konserven', a_gewuerz: 'Öl, Soßen, Gewürze', a_fleisch: 'Fleisch und Fisch', a_kuehl: 'Kühlregal', a_tiefkuehl: 'Tiefkühl', a_suess: 'Süßes und Knabbern', a_getraenke: 'Getränke', a_drogerie: 'Drogerie', a_haushalt: 'Haushalt und Putzen', a_nonfood: 'Non-Food', a_sonst: 'Sonstiges'

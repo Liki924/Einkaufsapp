@@ -29,6 +29,8 @@ export function leseEuro(text) {
 }
 export const zeigeEuro = n => `${Number.isInteger(n) ? n : n.toFixed(2).replace('.', ',')} €`;
 
+export const preisUndNotiz = a => [a.preis && zeigeEuro(a.preis), a.notiz].filter(Boolean).join(', ');
+
 const zwei = n => String(n).padStart(2, '0');
 const alsText = d => `${d.getFullYear()}-${zwei(d.getMonth() + 1)}-${zwei(d.getDate())}`;
 export const alsDatum = s => { const [j, m, t] = s.split('-').map(Number); return new Date(j, m - 1, t); };
@@ -87,7 +89,7 @@ export const ladenVon = (a, laeden) => laeden.some(l => l.id === a.laden) ? a.la
 export const einkaufsArtikel = (artikel, ladenId, start = Infinity) => artikel.filter(a =>
   (a.laden === ladenId || a.laden === 'allgemein') && !(a.nichtIn === ladenId && a.nichtTs >= start));
 // Hier ausverkauft: Rabatt und Notiz dazu galten nur in diesem Laden
-export const verlege = (a, nach, hier, ts) => ({ ...a, laden: nach, art: 'normal', notiz: a.art === 'normal' ? a.notiz : '', ab: null, aktiv: false, nichtIn: hier, nichtTs: ts });
+export const verlege = (a, nach, hier, ts) => ({ ...a, laden: nach, art: 'normal', notiz: a.art === 'normal' ? a.notiz : '', preis: a.art === 'normal' ? a.preis ?? null : null, ab: null, aktiv: false, nichtIn: hier, nichtTs: ts });
 
 export const hakeAb = (a, jetzt, ladenId, ts) => ({ ...a, done: true, erlWoche: jetzt, erlLaden: ladenId, erlTs: ts });
 export const machAuf = a => ({ ...a, done: false, erlWoche: null, erlLaden: null, erlTs: null });
@@ -113,6 +115,7 @@ export function pruefeSicherung(text) {
     abteilungen,
     artikel: s.artikel.filter(a => istId(a?.id) && txt(a.name, 80).trim()).map(a => ({
       id: a.id, name: txt(a.name, 80), notiz: txt(a.notiz, 60), von: txt(a.von, 30),
+      preis: typeof a.preis === 'number' && a.preis > 0 && a.preis < 10000 ? a.preis : null,
       menge: Number.isInteger(a.menge) && a.menge > 0 ? Math.min(a.menge, 99) : 1,
       laden: istId(a.laden) ? a.laden : 'allgemein',
       abt: kennt(a.abt) ? a.abt : 'sonst',

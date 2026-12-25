@@ -4,7 +4,7 @@ import { uebersetze } from './sprachen/uebersetzer.js';
 import { oeffne } from './daten/speicher.js';
 import * as Liste from './ansichten/liste.js';
 import * as Einkauf from './ansichten/einkauf.js';
-import { abtWahl, bildFeld, formular, merkZeile } from './ansichten/formular.js';
+import { abtWahl, bildFeld, formular } from './ansichten/formular.js';
 import * as Einst from './ansichten/einstellungen.js';
 import { login, nichtFrei } from './ansichten/login.js';
 import { bildGross, esc } from './ansichten/teile.js';
@@ -16,7 +16,7 @@ const neueId = () => Date.now().toString(36) + Math.random().toString(36).slice(
 
 // Was nur dieses Gerät betrifft: Sprache, Name, aufgeklappte Bereiche, laufender Einkauf
 const GERAET = 'einkauf-geraet-v1';
-let geraet = { sprache: 'de', name: '', offen: {}, einkauf: null, letzteAbt: {} };
+let geraet = { sprache: 'de', name: '', offen: {}, einkauf: null };
 try { geraet = { ...geraet, ...JSON.parse(localStorage.getItem(GERAET)) }; } catch { /* frisch anfangen */ }
 const merke = o => { Object.assign(geraet, o); try { localStorage.setItem(GERAET, JSON.stringify(geraet)); } catch { /* gilt dann bis zum Schließen */ } };
 
@@ -121,6 +121,16 @@ function sag(text, zurueck, dauer = 6000) {
   if (zurueck) el.querySelector('button').onclick = () => { el.hidden = true; zurueck(); };
   uhr = setTimeout(() => { el.hidden = true; }, dauer);
 }
+// Kurze Meldung oben am Bildschirm. Als Popover liegt sie auch über dem offenen Blatt.
+let uhrOben;
+function meldeOben(text) {
+  const el = $('oben');
+  clearTimeout(uhrOben);
+  el.hidePopover();
+  el.textContent = text;
+  el.showPopover();
+  uhrOben = setTimeout(() => el.hidePopover(), 3000);
+}
 function blatt(html) {
   $('blatt').innerHTML = html;
   if (!dlg.open) dlg.showModal();
@@ -159,19 +169,16 @@ dlg.addEventListener('keydown', e => {
   if (alle[nach]) sortiere(zeile.parentElement.dataset.liste, von, nach, nach);
 });
 
-// Kennt die App die Ware, steht die Abteilung fest, bis man sie selbst ändert
+const druecke = (feld, wert) => { for (const b of $('blatt').querySelectorAll(`[data-feld="${feld}"]`)) b.setAttribute('aria-pressed', b.dataset.id === wert); };
+// Kennt die App die Ware, ist die Abteilung vom letzten Mal ausgewählt, bis man selbst eine antippt
 function schlageVor() {
   const f = entwurf;
-  if (f.id || f.selbst) { $('f-merk').hidden = true; $('f-abtW').hidden = false; return; }
-  const abt = L.gemerkteAbt($('f-name').value, f.laden, artikel, reiheIn(f.laden));
-  f.abt = abt ?? f.sonstAbt;
-  $('f-merk').innerHTML = abt ? merkZeile(zustand(), f) : '';
-  $('f-merk').hidden = !abt;
-  $('f-abtW').hidden = !!abt;
-  for (const b of $('f-abt').querySelectorAll('[data-feld="abt"]')) b.setAttribute('aria-pressed', b.dataset.id === f.abt);
+  if (f.id || f.selbst) return;
+  f.abt = L.gemerkteAbt($('f-name').value, f.laden, artikel, reiheIn(f.laden));
+  druecke('abt', f.abt);
 }
 
-const LEER = { notiz: '', art: 'normal', abt: 'sonst', menge: 1, ab: null, aktiv: false, spontan: false, bild: null, done: false, erlWoche: null, erlLaden: null, erlTs: null };
+const LEER = { preis: null, notiz: '', art: 'normal', abt: 'sonst', menge: 1, ab: null, aktiv: false, spontan: false, bild: null, done: false, erlWoche: null, erlLaden: null, erlTs: null };
 function trageEin(e) {
   e?.preventDefault();
   const f = entwurf, name = $('f-name').value.trim(), notiz = $('f-notiz').value.trim(), sagt = $('f-sagt');
@@ -183,6 +190,8 @@ function trageEin(e) {
   if (doppelt) return melde('doppelt', true);
   const ab = L.brauchtApp(art) ? L.leseEuro($('f-ab').value) : null;
   if (ab === undefined) { melde('fEuro', true); return $('f-ab').focus(); }
+  const preis = L.leseEuro($('f-preis').value);
+  if (preis === undefined) { melde('fPreis', true); return $('f-preis').focus(); }
   if (f.bildLaeuft) return melde('bildLaedt', false);
   const altesBild = finde(f.id)?.bild, bild = f.bildNeu ? neuesBild(f.bildNeu) : f.bild ?? null;
   if (altesBild && altesBild !== bild) speicher.loescheBild(altesBild);
@@ -190,19 +199,22 @@ function trageEin(e) {
 
   if (f.id) {
     const alt = finde(f.id);
-    if (alt) speicher.setze({ ...alt, ...coupon, name, notiz, art, abt: abteilung, woche, menge: f.menge, laden: f.laden });
+    if (alt) speicher.setze({ ...alt, ...coupon, name, preis, notiz, art, abt: abteilung, woche, menge: f.menge, laden: f.laden });
     return zu();
   }
-  speicher.setze({ ...LEER, ...coupon, id: neueId(), name, notiz, art, abt: abteilung, woche, menge: f.menge, laden: f.laden, von: geraet.name, ts: Date.now() });
-  Object.assign(f, { abt: abteilung, sonstAbt: abteilung, selbst: f.fest });
-  merke({ letzteAbt: { ...geraet.letzteAbt, [f.laden]: abteilung }, offen: { ...geraet.offen, [f.laden]: true } });
+  speicher.setze({ ...LEER, ...coupon, id: neueId(), name, preis, notiz, art, abt: abteilung, woche, menge: f.menge, laden: f.laden, von: geraet.name, ts: Date.now() });
+  meldeOben(t('hinzugefuegt', { n: f.menge, x: name }));
+  // Für die nächste Ware ist alles wieder leer
+  Object.assign(f, { abt: null, selbst: false, art: 'normal', aktiv: 'nein' });
+  for (const feld of ['abt', 'art', 'aktiv']) druecke(feld, f[feld]);
+  $('f-coupon').hidden = true;
+  merke({ offen: { ...geraet.offen, [f.laden]: true } });
   f.menge = 1;
   f.bild = f.bildNeu = null;
   zeigeBildFeld();
   $('f-menge').textContent = 1;
-  $('f-name').value = $('f-notiz').value = $('f-ab').value = '';
-  schlageVor();
-  melde('eingetragen', false);
+  $('f-name').value = $('f-preis').value = $('f-notiz').value = $('f-ab').value = '';
+  sagt.textContent = '';
   $('f-name').focus();
 }
 
@@ -307,24 +319,22 @@ const AKTION = {
   woche(d) { ansicht = d.id; zeige(); scrollTo(0, 0); },
   klapp(d) { merke({ offen: { ...geraet.offen, [d.id]: event.target.closest('button').getAttribute('aria-expanded') !== 'true' } }); zeige(); },
   neu(d) {
-    entwurf = { laden: d.id, fest: !!d.abt, selbst: !!d.abt, abt: [d.abt, geraet.letzteAbt[d.id]].find(a => a && reiheIn(d.id).includes(a)) ?? null, name: '', notiz: '', menge: 1, art: 'normal', ab: '', aktiv: 'nein', wann: geraet.einkauf ? 'diese' : ansicht };
-    entwurf.sonstAbt = entwurf.abt;
+    entwurf = { laden: d.id, selbst: !!d.abt, abt: d.abt ?? null, name: '', preis: '', notiz: '', menge: 1, art: 'normal', ab: '', aktiv: 'nein', wann: geraet.einkauf ? 'diese' : ansicht };
     blatt(formular(zustand(), entwurf));
     $('f-name').focus();
   },
   aendern(d) {
     const a = finde(d.id);
-    entwurf = { ...a, laden: L.ladenVon(a, laeden), ab: a.ab ? L.zeigeEuro(a.ab) : '', aktiv: a.aktiv ? 'ja' : 'nein', wann: a.woche > L.montag() ? 'naechste' : 'diese' };
+    entwurf = { ...a, laden: L.ladenVon(a, laeden), ab: a.ab ? L.zeigeEuro(a.ab) : '', preis: a.preis ? L.zeigeEuro(a.preis) : '', aktiv: a.aktiv ? 'ja' : 'nein', wann: a.woche > L.montag() ? 'naechste' : 'diese' };
     blatt(formular(zustand(), entwurf));
   },
   setz(d) {
     entwurf[d.feld] = d.id;
     if (d.feld === 'abt') entwurf.selbst = true;
-    for (const b of $('blatt').querySelectorAll(`[data-feld="${d.feld}"]`)) b.setAttribute('aria-pressed', b.dataset.id === d.id);
+    druecke(d.feld, d.id);
     if (d.feld === 'art') $('f-coupon').hidden = !L.brauchtApp(d.id);
     if (d.feld === 'laden') { $('f-rabatt').hidden = d.id === 'allgemein'; $('f-abt').innerHTML = abtWahl(zustand(), entwurf); }
   },
-  abtoffen() { entwurf.selbst = true; $('f-merk').hidden = true; $('f-abtW').hidden = false; $('f-abt').querySelector('[aria-pressed="true"]').focus(); },
   abtneu() {
     $('f-abt').querySelector('.leer').outerHTML = `<div class="bwf voll"><input id="f-neu" maxlength="40" autocomplete="off" aria-label="${t('abtName')}" placeholder="${esc(t('abtPh'))}"><button type="button" class="main" data-a="abtsetz">${t('eintragen')}</button></div>`;
     $('f-neu').focus();

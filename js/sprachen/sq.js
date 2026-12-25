@@ -2,8 +2,8 @@
 export default {
   titel: 'Einkaufsliste+', einst: 'Cilësimet', diese: 'Qet javë', naechste: 'Javën tjetër', allgemein: 'T’përgjithshme',
   start: 'Nise blerjen', leer: 'zbrazt', erledigt: 'T’kryme', plus: 'Shto te {x}', plusA: 'Shto te t’përgjithshmet', neuLaden: 'Shto market',
-  bei: 'Te {x}', name: 'Çka?', namePh: 'p.sh. bukë me fara', abt: 'Reparti', menge: 'Sa copë', weniger: 'Ma pak', mehr: 'Ma shumë', art: 'A ka zbritje?', notiz: 'Çmimi ose shënim', notizPh: 'p.sh. 1,99 €',
-  normal: 'Pa zbritje', coupon: 'Kupon', angebot: 'Aksion', alt: 'nashta ka skadu', eintragen: 'Shto', fertig: 'Kryva', eingetragen: '{x} u shtu. Çka tjetër?', doppelt: '{x} osht n’listë qysh ma herët.', fehltName: 'Shkruj çka t’duhet.',
+  bei: 'Te {x}', name: 'Çka?', namePh: 'p.sh. ve, 12 copë', abt: 'Reparti', menge: 'Sa copë', weniger: 'Ma pak', mehr: 'Ma shumë', art: 'A ka zbritje?', preis: 'Çmimi', preisPh: 'p.sh. 1,99', fPreis: 'Te çmimi shkruje veç shumën, p.sh. 1,99.', notiz: 'Shënim', notizPh: 'p.sh. 2 për 3 €',
+  normal: 'Pa zbritje', coupon: 'Kupon', angebot: 'Aksion', alt: 'nashta ka skadu', eintragen: 'Shto', fertig: 'Kryva', hinzugefuegt: '{n}x {x} u shtu!', doppelt: '{x} osht n’listë qysh ma herët.', fehltName: 'Shkruj çka t’duhet.',
   aendern: 'Ndrroje', wo: 'Ku me ble?', wann: 'Kur?', speichern: 'Ruje', loeschen: 'Fshije', geloescht: '{x} u fshi', undo: 'Ktheje mrapa', von: 'prej {x}', schliessen: 'Mshele',
   woBist: 'Ku je tu ble?', sachen: '{n} sene', sache1: '1 send', wagen: 'N’kolicë',
   ende: 'U kry blerja. {a} t’blera, {b} kanë met.', abhaken: 'Shëno {x}', zurueck: 'Ktheje {x} n’listë',
@@ -21,7 +21,6 @@ export default {
   appF: 'App-i për kupona', appHilf: 'Qikët app e kallxon te arka.', appVon: '{x}-app', ersAktivieren: 'Ma s’pari aktivizoje n’{x}:', istAktiv: 'U aktivizu', zeigApp: 'Kallxoje {x}', zeigAppK: 'Çele app-in para se me pagu.', damitGilt: 'Me qikta vlejnë:', giltAb: 'Vlen veç {x} blerje',
   spontan: 'Pa plan', spontanT: 'E kom marrë pa plan', spontanPh: 'p.sh. çokolladë', spontanJa: 'Osht n’kolicë', spontanNein: 'Hala duhet me marrë', spontanNeinK: 'Shkon n’listë', aufListeM: '{x} osht n’listë',
   reiheHilf: 'Mbaje dorzën djathtas edhe tërhiqe. Qashtu qysh ec nëpër market.', ladenHilf: 'Shtype ni market me ia rendit repartet.', zieh: 'Lëvize {x}',
-  merk: 'Shkon te {x}, si herën e kalume.', aendereAbt: 'Ndrro',
   bildF: 'Foto, nëse don (fshihet mas jave)', bildDazu: 'Zgjedhe foto ose screenshot', bildAnders: 'Foto tjetër', bildWeg: 'Hjeke', bildZeig: '{x}: kqyre foton t’madhe', bildLaedt: 'Fotoja po bohet gati …', fBild: 'Qikjo foto s’po çelet. Merre ni tjetër.',
   zumHome: 'Je n’browser. Shtype „Teilen“, masanej „Zum Home-Bildschirm“, edhe çele veç prej atyhit.',
   a_obst: 'Pemë e perime', a_brot: 'Bukë e kifle', a_fruehstueck: 'Për mëngjes', a_backen: 'Miell, sheqer, maja', a_grund: 'Makarona, oriz, konzerva', a_gewuerz: 'Vaj, sosa, erëza', a_fleisch: 'Mish e peshk', a_kuehl: 'Tamël e djathë', a_tiefkuehl: 'T’ngrime', a_suess: 'T’ëmbla e çipsa', a_getraenke: 'Pije', a_drogerie: 'Higjienë e kozmetikë', a_haushalt: 'Për shpi e pastrim', a_nonfood: 'Tesha e vegla', a_sonst: 'Tjera'
