@@ -1,14 +1,23 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    // Freigabeliste: konten/{UID} mit dem Feld haushalt. Eintragen geht nur in der Firebase-Konsole.
+
+    // Gehoert das angemeldete Konto zu diesem Haushalt?
+    function gehoertZu(haus) {
+      return request.auth != null
+        && get(/databases/$(database)/documents/konten/$(request.auth.uid)).data.haushalt == haus;
+    }
+
+    // Freigabeliste: Eintraege macht nur der Admin hier in der Konsole
     match /konten/{uid} {
       allow get: if request.auth != null && request.auth.uid == uid;
     }
-    // Liste, Läden und Bilder: nur für Konten, deren Eintrag diesen Haushalt nennt
-    match /haushalt/{id}/{pfad=**} {
-      allow read, write: if request.auth != null
-        && get(/databases/$(database)/documents/konten/$(request.auth.uid)).data.haushalt == id;
+
+    // Jeder Haushalt kommt nur an seine eigene Liste
+    match /haushalt/{haus} {
+      allow get, create, update: if gehoertZu(haus);
+      match /artikel/{id} { allow read, write: if gehoertZu(haus); }
+      match /bilder/{id} { allow read, write: if gehoertZu(haus); }
     }
   }
 }

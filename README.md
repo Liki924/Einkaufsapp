@@ -7,7 +7,7 @@ Gemeinsame Einkaufsliste fürs Handy: nach Laden und Abteilung sortiert, mit Cou
 ## Installieren
 Seite auf dem iPhone in Safari öffnen, auf Teilen tippen, dann „Zum Home-Bildschirm“. Danach nur noch von dort öffnen, Safari und Home-Bildschirm haben getrennte Speicher.
 
-Solange in `js/config.js` kein Firebase-Projekt steht, liegt die Liste nur auf dem jeweiligen Gerät.
+Die Liste liegt in Firebase, anmelden können sich nur freigeschaltete Konten. Steht in `js/config.js` `null`, speichert die App nur auf dem jeweiligen Gerät.
 
 ## Aufbau
 

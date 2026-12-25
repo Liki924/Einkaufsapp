@@ -28,7 +28,7 @@ Alles hier passiert in der [Firebase-Konsole](https://console.firebase.google.co
 2. Die **Nutzer-UID** in der Liste kopieren.
 3. Firestore Database > Daten > Sammlung `konten`. Beim ersten Mal „Sammlung starten“ und `konten` eintragen. Dann ein Dokument hinzufügen:
    - Dokument-ID: die UID
-   - Feld `haushalt`, Typ `string`, Wert zum Beispiel `familie`
+   - Feld `haushalt`, Typ `string`, Wert `main` für unseren Haushalt, für einen anderen ein eigener Name, zum Beispiel `kumpel1`
 4. Die Person öffnet die App, trägt ihre E-Mail ein, tippt auf „Passwort vergessen“ und legt über die E-Mail ihr eigenes Passwort fest.
 
 Gleicher Wert bei `haushalt` heißt gemeinsame Liste. Der Wert muss Buchstabe für Buchstabe gleich sein, auch groß und klein, und darf keinen Schrägstrich enthalten. Ein neuer Haushalt entsteht von selbst, sobald jemand den neuen Wert hat und etwas einträgt.
@@ -44,7 +44,7 @@ Die Liste des Haushalts bleibt stehen. Soll sie auch weg: in Firestore `haushalt
 
 ## Viele Login-Versuche
 
-Firebase bremst zu viele Versuche selbst aus. Die App zeigt dann „Zu viele Versuche. Der Login ist für eine Weile gesperrt.“ Wer schon angemeldet ist, bleibt drin.
+Firebase bremst zu viele Versuche selbst aus. Die App zeigt dann „Gerade ungewöhnlich viele Login-Versuche. Probier es in ein paar Minuten nochmal.“ Wer schon angemeldet ist, bleibt drin.
 
 - **Grenze enger stellen:** Google Cloud Console > Identity Toolkit API > Kontingente, Limit pro Minute senken. Ob das im Gratis-Tarif geht, ist nicht geprüft.
 - **Notschalter:** Authentication > Anmeldemethode > E-Mail/Passwort ausschalten. Danach kann sich niemand neu anmelden, die App sagt „Anmelden geht gerade nicht“.
