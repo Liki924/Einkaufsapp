@@ -12,7 +12,8 @@ export function lage(z) {
   return { offen, wagen, fehlt };
 }
 const laden = z => z.laeden.find(l => l.id === z.einkauf.laden);
-const nameMitMenge = a => `${a.menge > 1 ? `<span class="mal">${esc(a.menge)}×</span> ` : ''}${esc(a.name)}`;
+const nameMitMenge = a => `${a.menge > 1 ? `<span class="mal">${esc(a.menge)}×</span> ` : ''}${esc(a.zeig)}`;
+const eingetragen = a => a.zusatz ? `<small class="orig">${esc(a.zusatz)}</small>` : '';
 
 function rabatt(z, a) {
   const { t } = z;
@@ -31,7 +32,7 @@ export function kopf(z) {
 
 function einsammeln(z) {
   const { t } = z, { offen, wagen } = lage(z);
-  const ware = (a, k) => `<div class="wz"><button class="ware ${a.done ? 'drin' : ''}" data-a="hake" data-id="${esc(a.id)}" aria-label="${t(k, { x: esc(a.name) })}"><i>${HAKEN}</i><span><b>${nameMitMenge(a)}</b>${a.done ? (a.spontan ? `<small>${t('spontan')}</small>` : '') : rabatt(z, a)}</span></button>${a.done ? '' : bildKnopf(t, a)}</div>`;
+  const ware = (a, k) => `<div class="wz"><button class="ware ${a.done ? 'drin' : ''}" data-a="hake" data-id="${esc(a.id)}" aria-label="${t(k, { x: esc(a.zeig) })}"><i>${HAKEN}</i><span><b>${nameMitMenge(a)}</b>${eingetragen(a)}${a.done ? (a.spontan ? `<small>${t('spontan')}</small>` : '') : rabatt(z, a)}</span></button>${a.done ? '' : bildKnopf(t, a)}</div>`;
   return `${gruppiere(offen, reihenfolge(laden(z), z.abteilungen)).map(([abt, l]) => `<section><h2 class="schild"><span>${esc(z.abt(abt))}</span></h2>${l.map(a => ware(a, 'abhaken')).join('')}</section>`).join('')}
     ${wagen.length ? `<section class="wagen"><h2>${t('wagen')}</h2><p class="hilf">${t('wagenHilf')}</p>${wagen.map(a => ware(a, 'zurueck')).join('')}</section>` : ''}`;
 }
@@ -39,7 +40,7 @@ function einsammeln(z) {
 function klaeren(z) {
   const { t } = z, [a, ...rest] = lage(z).fehlt, id = esc(a.id);
   const knopf = (aktion, gross, klein, klasse = '', daten = '') => `<button class="antwort ${klasse}" data-a="${aktion}" data-id="${id}" ${daten}>${gross}${klein ? `<small>${klein}</small>` : ''}</button>`;
-  const ware = `<div class="frageW"><h2>${nameMitMenge(a)}</h2>${rabatt(z, a)}${bildKnopf(t, a)}</div>`;
+  const ware = `<div class="frageW"><h2>${nameMitMenge(a)}</h2>${eingetragen(a)}${rabatt(z, a)}${bildKnopf(t, a)}</div>`;
   if (z.einkauf.woanders === a.id) {
     const ziele = z.laeden.filter(l => l.id !== z.einkauf.laden);
     return `${ware}<p class="satz">${t('woStatt')}${a.art === 'normal' ? '' : ` ${t('rabattWeg', { x: esc(laden(z).name) })}`}</p>
@@ -47,15 +48,15 @@ function klaeren(z) {
   }
   return `${ware}<p class="satz">${t('hastDu')}</p>
   ${knopf('dochda', t('ja'), '', 'gut')}${knopf('vergessen', t('neinV'), t('neinVK'))}${knopf('nichtda', t('neinN'), t('neinNK'))}
-  ${rest.length ? `<p class="danach">${t('danach', { x: rest.map(r => esc(r.name)).join(', ') })}</p><button class="link" data-a="restlassen">${t('restLassen')}</button>` : ''}`;
+  ${rest.length ? `<p class="danach">${t('danach', { x: rest.map(r => esc(r.zeig)).join(', ') })}</p><button class="link" data-a="restlassen">${t('restLassen')}</button>` : ''}`;
 }
 
 export const appName = (t, l) => l.app || t('appVon', { x: l.name });
 function kasse(z) {
   const { t } = z, { bereit, fehlt } = kassenCoupons(lage(z).wagen), app = esc(appName(t, laden(z)));
   if (!bereit.length && !fehlt.length) return `<p class="satz">${t('keinCoupon')}</p>`;
-  const reihe = (a, knopf) => `<div class="gilt"><div><b>${nameMitMenge(a)}</b><small>${t(a.art)}${a.notiz ? `: ${esc(a.notiz)}` : ''}</small>${a.ab ? `<p class="abwert">${t('giltAb', { x: esc(abWert(t, a).trim()) })}</p>` : ''}</div>${knopf}</div>`;
-  return `${fehlt.length ? `<p class="satz">${t('ersAktivieren', { x: app })}</p>${fehlt.map(a => reihe(a, `<button class="main" data-a="aktiviert" data-id="${esc(a.id)}" aria-label="${esc(a.name)}: ${t('istAktiv')}">${t('istAktiv')}</button>`)).join('')}` : ''}
+  const reihe = (a, knopf) => `<div class="gilt"><div><b>${nameMitMenge(a)}</b>${eingetragen(a)}<small>${t(a.art)}${a.notiz ? `: ${esc(a.notiz)}` : ''}</small>${a.ab ? `<p class="abwert">${t('giltAb', { x: esc(abWert(t, a).trim()) })}</p>` : ''}</div>${knopf}</div>`;
+  return `${fehlt.length ? `<p class="satz">${t('ersAktivieren', { x: app })}</p>${fehlt.map(a => reihe(a, `<button class="main" data-a="aktiviert" data-id="${esc(a.id)}" aria-label="${esc(a.zeig)}: ${t('istAktiv')}">${t('istAktiv')}</button>`)).join('')}` : ''}
   <div class="bon"><h2>${t('zeigApp', { x: app })}</h2><p>${t('zeigAppK')}</p></div>
   ${bereit.length ? `<p class="satz">${t('damitGilt')}</p>${bereit.map(a => reihe(a, `<i class="ok">${HAKEN}</i>`)).join('')}` : ''}`;
 }

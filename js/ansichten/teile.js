@@ -9,16 +9,16 @@ export const anzahl = (t, n) => n === 1 ? t('sache1') : t('sachen', { n });
 export const kopfzeile = (t, titel) => `<div class="bt"><h2>${esc(titel)}</h2><button data-a="zu" aria-label="${t('schliessen')}">${ZU}</button></div>`;
 
 // Die Bilddaten setzt app.js ein, sobald sie geladen sind
-export const bildKnopf = (t, a) => a.bild ? `<button class="bk-bild" data-a="bild" data-id="${esc(a.id)}" aria-label="${t('bildZeig', { x: esc(a.name) })}"><img data-bild="${esc(a.bild)}" alt=""></button>` : '';
-export const bildGross = (t, a) => `${kopfzeile(t, a.name)}<img class="gross-bild" data-bild="${esc(a.bild)}" alt="${esc(a.name)}">`;
+export const bildKnopf = (t, a) => a.bild ? `<button class="bk-bild" data-a="bild" data-id="${esc(a.id)}" aria-label="${t('bildZeig', { x: esc(a.zeig) })}"><img data-bild="${esc(a.bild)}" alt=""></button>` : '';
+export const bildGross = (t, a) => `${kopfzeile(t, a.zeig)}<img class="gross-bild" data-bild="${esc(a.bild)}" alt="${esc(a.zeig)}">`;
 
 // opt: {haken, alt}
 export function zeile(t, a, opt) {
-  const info = [a.notiz, brauchtApp(a.art) && !a.aktiv && !a.done && t('nichtAktiv'), a.von && t('von', { x: a.von })].filter(Boolean).join(', ');
+  const info = [a.zusatz, a.notiz, brauchtApp(a.art) && !a.aktiv && !a.done && t('nichtAktiv'), a.von && t('von', { x: a.von })].filter(Boolean).join(', ');
   const tag = a.art !== 'normal'
     ? `<span class="tag ${a.art} ${opt.alt ? 'alt' : ''}">${t(a.art)}${abWert(t, a)}${opt.alt ? `, ${t('alt')}` : ''}</span>`
     : '';
-  const id = esc(a.id), n = esc(a.name);
+  const id = esc(a.id), n = esc(a.zeig);
   return `<div class="row ${a.done ? 'done' : ''}">${opt.haken ? `<button class="chk" data-a="hake" data-id="${id}" aria-label="${t(a.done ? 'zurueck' : 'abhaken', { x: n })}"><i>${HAKEN}</i></button>` : ''}
   <button class="txt" data-a="aendern" data-id="${id}"><b>${n}</b>${a.menge > 1 ? ` <span class="mg">${esc(a.menge)}×</span>` : ''}${info ? `<small>${esc(info)}</small>` : ''}</button>${tag}${bildKnopf(t, a)}</div>`;
 }

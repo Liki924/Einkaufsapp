@@ -32,6 +32,7 @@ ios/             später: native iPhone-App
 | Ich will ... | Datei |
 |---|---|
 | einen Text ändern | `js/sprachen/de.js` oder `sq.js` |
+| ein Lebensmittel übersetzen | `js/sprachen/woerter.js` |
 | Farben oder Größen ändern | `css/style.css` |
 | ändern, wie ein Bildschirm aufgebaut ist | `js/ansichten/` |
 | eine Regel ändern (Wochenwechsel, Sortierung) | `js/logik.js` |

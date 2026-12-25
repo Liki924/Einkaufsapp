@@ -1,5 +1,6 @@
 import * as L from './logik.js';
 import { mitSprache } from './sprachen/index.js';
+import { uebersetze } from './sprachen/uebersetzer.js';
 import { oeffne } from './daten/speicher.js';
 import * as Liste from './ansichten/liste.js';
 import * as Einkauf from './ansichten/einkauf.js';
@@ -21,7 +22,16 @@ const merke = o => { Object.assign(geraet, o); try { localStorage.setItem(GERAET
 
 let artikel = null, laeden = L.START_LAEDEN, abteilungen = [], konto, ansicht = 'diese', entwurf = null, speicher = null, fehler = '', uhr;
 const t = (k, w) => mitSprache(geraet.sprache)(k, w);
-const zustand = () => ({ artikel, laeden, abteilungen, abt, konto, ansicht, t, jetzt: L.montag(), offen: geraet.offen, sprache: geraet.sprache, name: geraet.name, einkauf: geraet.einkauf });
+// zeig: Name in der eingestellten Sprache. zusatz: so wie eingetragen, falls das anders ist (steht meist auf der Packung)
+const uebersetzt = new Map();
+function mitAnzeige(a) {
+  const k = geraet.sprache + a.name;
+  if (!uebersetzt.has(k)) uebersetzt.set(k, uebersetze(a.name, geraet.sprache));
+  const neu = uebersetzt.get(k);
+  return { ...a, zeig: neu ?? a.name, zusatz: neu ? a.name : '' };
+}
+const zeigName = a => mitAnzeige(a).zeig;
+const zustand = () => ({ artikel: artikel?.map(mitAnzeige), laeden, abteilungen, abt, konto, ansicht, t, jetzt: L.montag(), offen: geraet.offen, sprache: geraet.sprache, name: geraet.name, einkauf: geraet.einkauf });
 const abt = id => L.abtName(id, abteilungen, t);
 const ladenMit = id => laeden.find(l => l.id === id) ?? { id: 'allgemein' };
 const reiheIn = id => L.reihenfolge(ladenMit(id), abteilungen);
@@ -264,7 +274,7 @@ function inDenWagen(a) {
   clearTimeout(pause);
   pause = setTimeout(() => { pause = 0; zeige(); }, 600);
   speicher.setze(L.hakeAb(a, L.montag(), geraet.einkauf.laden, Date.now()));
-  sag(t('imWagenM', { x: a.name }), () => speicher.setze(a), 4000);
+  sag(t('imWagenM', { x: zeigName(a) }), () => speicher.setze(a), 4000);
 }
 
 // Wechselt den Bildschirm im Einkauf. Ist nichts mehr zu klären, geht es von selbst zur Kasse.
@@ -340,9 +350,9 @@ const AKTION = {
     if (!a) return;
     speicher.loesche(a.id);
     if (a.bild) speicher.loescheBild(a.bild);
-    sag(t('geloescht', { x: a.name }), () => { if (daten) speicher.setzeBild(a.bild, daten); speicher.setze(a); });
+    sag(t('geloescht', { x: zeigName(a) }), () => { if (daten) speicher.setzeBild(a.bild, daten); speicher.setze(a); });
   },
-  bild(d) { blatt(bildGross(t, finde(d.id))); },
+  bild(d) { blatt(bildGross(t, mitAnzeige(finde(d.id)))); },
   bildweg() { entwurf.bild = entwurf.bildNeu = null; zeigeBildFeld(); },
   hake(d) {
     const a = finde(d.id);
@@ -359,8 +369,8 @@ const AKTION = {
   spontanspaeter() { spontanRein(null, false); },
   zurkasse() { schritt({ schritt: 'klaeren', geklaert: [] }); },
   zurliste() { schritt({ schritt: null, geklaert: [], woanders: null }); },
-  dochda(d) { const a = finde(d.id); speicher.setze(L.hakeAb(a, L.montag(), geraet.einkauf.laden, Date.now())); schritt({}); sag(t('imWagenM', { x: a.name }), () => zurueck(d.id, a)); },
-  vergessen(d) { schritt({ geklaert: [...geraet.einkauf.geklaert, d.id] }); sag(t('vergessenM', { x: finde(d.id).name }), () => zurueck(d.id)); },
+  dochda(d) { const a = finde(d.id); speicher.setze(L.hakeAb(a, L.montag(), geraet.einkauf.laden, Date.now())); schritt({}); sag(t('imWagenM', { x: zeigName(a) }), () => zurueck(d.id, a)); },
+  vergessen(d) { schritt({ geklaert: [...geraet.einkauf.geklaert, d.id] }); sag(t('vergessenM', { x: zeigName(finde(d.id)) }), () => zurueck(d.id)); },
   restlassen() { schritt({ geklaert: artikel.map(a => a.id) }); },
   nichtda(d) { schritt({ woanders: d.id }); },
   dochnicht() { schritt({ woanders: null }); },
@@ -368,7 +378,7 @@ const AKTION = {
     const a = finde(d.id), name = d.ziel === 'allgemein' ? t('allgemein') : ladenMit(d.ziel).name;
     speicher.setze(L.verlege(a, d.ziel, geraet.einkauf.laden, Date.now()));
     schritt({ woanders: null });
-    sag(t('verlegt', { x: a.name, y: name }), () => zurueck(d.id, a));
+    sag(t('verlegt', { x: zeigName(a), y: name }), () => zurueck(d.id, a));
   },
   beenden() {
     const { offen, wagen } = Einkauf.lage(zustand());

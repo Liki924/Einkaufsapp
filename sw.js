@@ -6,7 +6,7 @@ const DATEIEN = [
   'js/app.js', 'js/bild.js', 'js/config.js', 'js/logik.js', 'js/ziehen.js',
   'js/ansichten/einkauf.js', 'js/ansichten/einstellungen.js', 'js/ansichten/formular.js', 'js/ansichten/liste.js', 'js/ansichten/login.js', 'js/ansichten/teile.js',
   'js/daten/bilder-lokal.js', 'js/daten/firebase.js', 'js/daten/speicher.js',
-  'js/sprachen/de.js', 'js/sprachen/index.js', 'js/sprachen/sq.js'
+  'js/sprachen/de.js', 'js/sprachen/index.js', 'js/sprachen/sq.js', 'js/sprachen/uebersetzer.js', 'js/sprachen/woerter.js'
 ];
 
 self.addEventListener('install', e => {
