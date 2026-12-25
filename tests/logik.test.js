@@ -129,3 +129,10 @@ test('Bilder laufen mit ihrer Woche ab',()=>{
   assert.deepEqual(L.abgelaufeneBilder(l,W).map(x=>x.bild),['b1','b2']);
   assert.deepEqual(L.abgelaufeneBilder(l,N).map(x=>x.bild),['b1','b2','b3']);
 });
+test('Neue eingebaute Abteilung landet auch bei sortierten Läden vor Sonstiges',()=>{
+  assert.deepEqual(L.ABTEILUNGEN.slice(-4),['drogerie','haushalt','nonfood','sonst']);
+  const alt=L.ABTEILUNGEN.filter(x=>x!=='nonfood').reverse();
+  const r=L.reihenfolge({id:'netto',order:alt});
+  assert.equal(r.indexOf('nonfood')+1,r.indexOf('sonst'));
+  assert.deepEqual(r.filter(x=>x!=='nonfood'),alt);
+});

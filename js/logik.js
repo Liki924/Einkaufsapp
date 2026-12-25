@@ -1,7 +1,7 @@
 // Alle Regeln der App ohne Anzeige und ohne Speicher, damit man sie testen kann.
 
 // Reihenfolge = Standardweg durch den Laden. Die ids stehen in den Daten: nicht umbenennen.
-export const ABTEILUNGEN = ['obst', 'brot', 'fruehstueck', 'backen', 'grund', 'gewuerz', 'fleisch', 'kuehl', 'tiefkuehl', 'suess', 'getraenke', 'drogerie', 'haushalt', 'sonst'];
+export const ABTEILUNGEN = ['obst', 'brot', 'fruehstueck', 'backen', 'grund', 'gewuerz', 'fleisch', 'kuehl', 'tiefkuehl', 'suess', 'getraenke', 'drogerie', 'haushalt', 'nonfood', 'sonst'];
 export const ARTEN = ['normal', 'angebot', 'coupon', 'gratis'];
 export const START_LAEDEN = ['Netto', 'Lidl', 'Aldi', 'Kaufland'].map(name => ({ id: name.toLowerCase(), name, app: name === 'Lidl' ? 'Lidl Plus' : '' }));
 
@@ -49,8 +49,10 @@ export const istAlt = (a, jetzt) => !a.done && a.art !== 'normal' && a.woche < j
 // eigene: [{id, name, laden}]. laden = null gilt überall. Trägt id einen eingebauten Namen, ist es nur eine Umbenennung.
 export function reihenfolge(laden, eigene = []) {
   const extra = eigene.filter(e => !ABTEILUNGEN.includes(e.id) && (!e.laden || e.laden === laden?.id)).map(e => e.id);
-  const order = [...new Set([...(laden?.order || []).filter(id => ABTEILUNGEN.includes(id) || extra.includes(id)), ...ABTEILUNGEN])];
-  order.splice(order.indexOf('sonst'), 0, ...extra.filter(id => !order.includes(id)));
+  let order = [...new Set((laden?.order || []).filter(id => ABTEILUNGEN.includes(id) || extra.includes(id)))];
+  if (!order.includes('sonst')) order = [...new Set([...order, ...ABTEILUNGEN])];
+  // Was der Laden noch nicht kennt, kommt vor Sonstiges
+  order.splice(order.indexOf('sonst'), 0, ...[...ABTEILUNGEN, ...extra].filter(id => !order.includes(id)));
   return order;
 }
 export const abtName = (id, eigene, t) => eigene.find(e => e.id === id)?.name ?? t('a_' + id);

@@ -23,5 +23,5 @@ export default {
   merk: 'Kommt zu {x}, wie letztes Mal.', aendereAbt: 'Ändern',
   bildF: 'Bild, wenn du magst (wird nach der Woche gelöscht)', bildDazu: 'Foto oder Screenshot wählen', bildAnders: 'Anderes Bild', bildWeg: 'Entfernen', bildZeig: '{x}: Bild groß zeigen', bildLaedt: 'Bild wird vorbereitet …', fBild: 'Das Bild lässt sich nicht öffnen. Nimm ein anderes.',
   zumHome: 'Du bist im Browser. Tipp auf Teilen, dann „Zum Home-Bildschirm“, und nutz die App nur von dort.',
-  a_obst: 'Obst und Gemüse', a_brot: 'Backwaren', a_fruehstueck: 'Müsli und Aufstrich', a_backen: 'Backzutaten', a_grund: 'Nudeln, Reis, Konserven', a_gewuerz: 'Öl, Soßen, Gewürze', a_fleisch: 'Fleisch und Fisch', a_kuehl: 'Kühlregal', a_tiefkuehl: 'Tiefkühl', a_suess: 'Süßes und Knabbern', a_getraenke: 'Getränke', a_drogerie: 'Drogerie', a_haushalt: 'Haushalt und Putzen', a_sonst: 'Sonstiges'
+  a_obst: 'Obst und Gemüse', a_brot: 'Backwaren', a_fruehstueck: 'Müsli und Aufstrich', a_backen: 'Backzutaten', a_grund: 'Nudeln, Reis, Konserven', a_gewuerz: 'Öl, Soßen, Gewürze', a_fleisch: 'Fleisch und Fisch', a_kuehl: 'Kühlregal', a_tiefkuehl: 'Tiefkühl', a_suess: 'Süßes und Knabbern', a_getraenke: 'Getränke', a_drogerie: 'Drogerie', a_haushalt: 'Haushalt und Putzen', a_nonfood: 'Non-Food', a_sonst: 'Sonstiges'
 };
