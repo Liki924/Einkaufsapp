@@ -4,7 +4,10 @@
 
 Gemeinsame Einkaufsliste fürs Handy: nach Laden und Abteilung sortiert, mit Coupons und Einkaufsmodus. Deutsch und Albanisch.
 
-Der App-Code folgt. Bisher steht hier die Ordnerstruktur.
+## Installieren
+Seite auf dem iPhone in Safari öffnen, auf Teilen tippen, dann „Zum Home-Bildschirm“. Danach nur noch von dort öffnen, Safari und Home-Bildschirm haben getrennte Speicher.
+
+Solange in `js/config.js` kein Firebase-Projekt steht, liegt die Liste nur auf dem jeweiligen Gerät.
 
 ## Aufbau
 
@@ -24,6 +27,19 @@ server/          später: Benachrichtigungen und Ähnliches
 ios/             später: native iPhone-App
 ```
 
+## Wo finde ich was?
+
+| Ich will ... | Datei |
+|---|---|
+| einen Text ändern | `js/sprachen/de.js` oder `sq.js` |
+| Farben oder Größen ändern | `css/style.css` |
+| ändern, wie ein Bildschirm aufgebaut ist | `js/ansichten/` |
+| eine Regel ändern (Wochenwechsel, Sortierung) | `js/logik.js` |
+| ändern, wo gespeichert wird | `js/daten/` |
+| Firebase verbinden | `js/config.js` |
+| ändern, wer an die Liste darf | `firestore.rules` |
+
 ## Regeln
+- Nach jeder Änderung `npm test` ausführen und in `sw.js` die `VERSION` hochzählen, sonst bekommen die Handys das Update nicht.
 - Jeder Ordner hat genau eine Aufgabe.
 - Keine Passwörter, keine Schlüssel und keine persönlichen Daten ins Repo.

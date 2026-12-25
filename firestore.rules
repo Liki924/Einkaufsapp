@@ -1,0 +1,12 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Nur diese zwei Konten kommen an die Daten. UIDs aus Firebase > Authentication > Users.
+    function mitglied() {
+      return request.auth != null && request.auth.uid in ['UID_1', 'UID_2'];
+    }
+    match /haushalt/{pfad=**} {
+      allow read, write: if mitglied();
+    }
+  }
+}

@@ -1,0 +1,454 @@
+import * as L from './logik.js';
+import { mitSprache } from './sprachen/index.js';
+import { oeffne } from './daten/speicher.js';
+import * as Liste from './ansichten/liste.js';
+import * as Einkauf from './ansichten/einkauf.js';
+import { abtWahl, bildFeld, formular, merkZeile } from './ansichten/formular.js';
+import * as Einst from './ansichten/einstellungen.js';
+import { login } from './ansichten/login.js';
+import { bildGross, esc } from './ansichten/teile.js';
+import { istBild, verkleinere } from './bild.js';
+import { ziehe } from './ziehen.js';
+
+const $ = id => document.getElementById(id), dlg = $('dlg');
+const neueId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+
+// Was nur dieses Gerät betrifft: Sprache, Name, aufgeklappte Bereiche, laufender Einkauf
+const GERAET = 'einkauf-geraet-v1';
+let geraet = { sprache: 'de', name: '', offen: {}, einkauf: null, letzteAbt: {} };
+try { geraet = { ...geraet, ...JSON.parse(localStorage.getItem(GERAET)) }; } catch { /* frisch anfangen */ }
+const merke = o => { Object.assign(geraet, o); try { localStorage.setItem(GERAET, JSON.stringify(geraet)); } catch { /* gilt dann bis zum Schließen */ } };
+
+let artikel = null, laeden = L.START_LAEDEN, abteilungen = [], konto, ansicht = 'diese', entwurf = null, speicher = null, fehler = '', uhr;
+const t = (k, w) => mitSprache(geraet.sprache)(k, w);
+const zustand = () => ({ artikel, laeden, abteilungen, abt, konto, ansicht, t, jetzt: L.montag(), offen: geraet.offen, sprache: geraet.sprache, name: geraet.name, einkauf: geraet.einkauf });
+const abt = id => L.abtName(id, abteilungen, t);
+const ladenMit = id => laeden.find(l => l.id === id) ?? { id: 'allgemein' };
+const reiheIn = id => L.reihenfolge(ladenMit(id), abteilungen);
+const finde = id => artikel.find(a => a.id === id);
+
+function zeige() {
+  if (pause) return;
+  const z = zustand();
+  document.documentElement.lang = geraet.sprache;
+  if (geraet.einkauf && artikel && !laeden.some(l => l.id === geraet.einkauf.laden)) { merke({ einkauf: null }); z.einkauf = null; }
+  // Das andere Handy kann inzwischen das Letzte abgehakt haben
+  if (z.einkauf?.schritt === 'klaeren' && artikel && !Einkauf.lage(z).fehlt.length) { merke({ einkauf: { ...z.einkauf, schritt: 'kasse' } }); z.einkauf = geraet.einkauf; }
+  const mussRein = speicher?.cloud && konto === null, kauft = !mussRein && artikel && z.einkauf;
+  document.body.classList.toggle('einkauf', !!kauft);
+
+  const h = $('hinweis');
+  // Safari und die App auf dem Home-Bildschirm haben getrennte Speicher
+  h.textContent = fehler ? t(fehler) : navigator.standalone === false ? t('zumHome') : speicher?.cloud ? (navigator.onLine ? '' : t('offline')) : speicher ? t('test') : '';
+  h.hidden = !h.textContent;
+  h.classList.toggle('schlimm', !!fehler);
+
+  const f = document.activeElement?.closest('[data-a]'), war = f && !dlg.open ? { ...f.dataset } : null;
+  $('leiste').innerHTML = kauft ? Einkauf.leiste(z) : '';
+  if (mussRein) {
+    $('kopf').innerHTML = `<div class="in"><div class="top stand"><h1>${t('titel')}</h1></div></div>`;
+    if (!$('f-login')) $('haupt').innerHTML = login(z);
+    return;
+  }
+  $('kopf').innerHTML = kauft ? Einkauf.kopf(z) : Liste.kopf(z);
+  $('haupt').innerHTML = !artikel ? `<p class="still">${t('laedt')}</p>` : kauft ? Einkauf.einkauf(z) : Liste.liste(z);
+  setzeBilderEin();
+  if (war) [...document.querySelectorAll(`[data-a="${war.a}"]`)].find(b => b.dataset.id === war.id && b.dataset.abt === war.abt)?.focus({ preventScroll: true });
+}
+
+// Setzt geladene Bilder ein. Bild-ids werden nie neu vergeben, deshalb darf alles im Zwischenspeicher bleiben.
+const bilder = new Map(), laedtBild = new Set();
+function setzeBilderEin() {
+  for (const img of document.querySelectorAll('img[data-bild]:not([src])')) {
+    const id = img.dataset.bild, da = bilder.get(id);
+    if (da) { img.src = da; continue; }
+    if (laedtBild.has(id) || !speicher) continue;
+    laedtBild.add(id);
+    speicher.bild(id).then(d => { if (istBild(d)) bilder.set(id, d); }, () => { /* offline und noch nie geladen */ })
+      .finally(() => { laedtBild.delete(id); if (bilder.has(id)) setzeBilderEin(); });
+  }
+}
+// Alte Bilder löschen, sobald eins der Handys die App öffnet. Jedes höchstens einmal versuchen.
+const weggeraeumt = new Set();
+function raeumeBilder() {
+  if (!speicher || !artikel) return;
+  for (const a of L.abgelaufeneBilder(artikel, L.montag())) {
+    if (weggeraeumt.has(a.bild)) continue;
+    weggeraeumt.add(a.bild);
+    bilder.delete(a.bild);
+    speicher.loescheBild(a.bild);
+    speicher.ohneBild(a.id);
+  }
+}
+function neuesBild(daten) {
+  const id = neueId();
+  bilder.set(id, daten);
+  speicher.setzeBild(id, daten);
+  return id;
+}
+async function waehleBild(datei) {
+  const f = entwurf, sagt = $('f-sagt');
+  sagt.classList.remove('f');
+  sagt.textContent = t('bildLaedt');
+  f.bildLaeuft = true;
+  let daten = null;
+  try { daten = await verkleinere(datei); } catch { /* Meldung unten */ }
+  f.bildLaeuft = false;
+  if (entwurf !== f) return;
+  sagt.textContent = daten ? '' : t('fBild');
+  sagt.classList.toggle('f', !daten);
+  if (daten) f.bildNeu = daten;
+  zeigeBildFeld();
+}
+const zeigeBildFeld = () => { $('f-bild').innerHTML = bildFeld(zustand(), entwurf); setzeBilderEin(); };
+
+function sag(text, zurueck, dauer = 6000) {
+  clearTimeout(uhr);
+  const el = $('toast');
+  el.innerHTML = `<span>${esc(text)}</span>${zurueck ? `<button>${t('undo')}</button>` : ''}`;
+  el.hidden = false;
+  if (zurueck) el.querySelector('button').onclick = () => { el.hidden = true; zurueck(); };
+  uhr = setTimeout(() => { el.hidden = true; }, dauer);
+}
+function blatt(html) {
+  $('blatt').innerHTML = html;
+  if (!dlg.open) dlg.showModal();
+  setzeBilderEin();
+}
+const zu = () => dlg.close();
+dlg.addEventListener('close', () => { entwurf = null; $('blatt').innerHTML = ''; zeige(); });
+dlg.addEventListener('click', e => { if (e.target === dlg) zu(); });
+
+// Tauscht den Inhalt aus, ohne dass das Blatt nach oben springt
+function neuImBlatt(html, zeile) {
+  const y = dlg.scrollTop;
+  blatt(html);
+  dlg.scrollTop = y;
+  $('blatt').querySelectorAll('.griff')[zeile]?.focus({ preventScroll: true });
+}
+
+function sortiere(liste, von, nach, fokus) {
+  if (liste === 'laeden') {
+    speicher.setzeHaus({ laeden: L.verschiebe(laeden, von, nach - von) });
+    return neuImBlatt(Einst.einstellungen(zustand()), fokus);
+  }
+  setzeLaden(liste, { order: L.verschiebe(reiheIn(liste), von, nach - von) });
+  neuImBlatt(Einst.ladenSeite(zustand(), ladenMit(liste)), fokus);
+}
+dlg.addEventListener('pointerdown', e => {
+  const griff = e.target.closest('.griff');
+  if (griff && e.button === 0) ziehe(e, griff, dlg, (von, nach) => sortiere(griff.closest('.sortier').dataset.liste, von, nach));
+});
+// Ohne Finger geht es mit den Pfeiltasten
+dlg.addEventListener('keydown', e => {
+  const griff = e.target.closest('.griff'), um = { ArrowUp: -1, ArrowDown: 1 }[e.key];
+  if (!griff || !um) return;
+  e.preventDefault();
+  const zeile = griff.closest('.ord'), alle = [...zeile.parentElement.children], von = alle.indexOf(zeile), nach = von + um;
+  if (alle[nach]) sortiere(zeile.parentElement.dataset.liste, von, nach, nach);
+});
+
+// Kennt die App die Ware, steht die Abteilung fest, bis man sie selbst ändert
+function schlageVor() {
+  const f = entwurf;
+  if (f.id || f.selbst) { $('f-merk').hidden = true; $('f-abtW').hidden = false; return; }
+  const abt = L.gemerkteAbt($('f-name').value, f.laden, artikel, reiheIn(f.laden));
+  f.abt = abt ?? f.sonstAbt;
+  $('f-merk').innerHTML = abt ? merkZeile(zustand(), f) : '';
+  $('f-merk').hidden = !abt;
+  $('f-abtW').hidden = !!abt;
+  for (const b of $('f-abt').querySelectorAll('[data-feld="abt"]')) b.setAttribute('aria-pressed', b.dataset.id === f.abt);
+}
+
+const LEER = { notiz: '', art: 'normal', abt: 'sonst', menge: 1, ab: null, aktiv: false, spontan: false, bild: null, done: false, erlWoche: null, erlLaden: null, erlTs: null };
+function trageEin(e) {
+  e?.preventDefault();
+  const f = entwurf, name = $('f-name').value.trim(), notiz = $('f-notiz').value.trim(), sagt = $('f-sagt');
+  const melde = (k, falsch) => { sagt.textContent = t(k, { x: name }); sagt.classList.toggle('f', falsch); if (falsch) $('f-name').focus(); };
+  if (!name) return melde('fehltName', true);
+  const jetzt = L.montag(), woche = f.wann === 'naechste' ? L.plusWochen(jetzt, 1) : jetzt;
+  const art = f.laden === 'allgemein' ? 'normal' : f.art, abteilung = reiheIn(f.laden).includes(f.abt) ? f.abt : 'sonst';
+  const doppelt = L.artikelDerWoche(artikel, f.wann, jetzt).some(a => !a.done && a.id !== f.id && L.ladenVon(a, laeden) === f.laden && a.name.toLowerCase() === name.toLowerCase());
+  if (doppelt) return melde('doppelt', true);
+  const ab = L.brauchtApp(art) ? L.leseEuro($('f-ab').value) : null;
+  if (ab === undefined) { melde('fEuro', true); return $('f-ab').focus(); }
+  if (f.bildLaeuft) return melde('bildLaedt', false);
+  const altesBild = finde(f.id)?.bild, bild = f.bildNeu ? neuesBild(f.bildNeu) : f.bild ?? null;
+  if (altesBild && altesBild !== bild) speicher.loescheBild(altesBild);
+  const coupon = { ...L.couponTeil(art, ab, f.aktiv === 'ja'), bild };
+
+  if (f.id) {
+    const alt = finde(f.id);
+    if (alt) speicher.setze({ ...alt, ...coupon, name, notiz, art, abt: abteilung, woche, menge: f.menge, laden: f.laden });
+    return zu();
+  }
+  speicher.setze({ ...LEER, ...coupon, id: neueId(), name, notiz, art, abt: abteilung, woche, menge: f.menge, laden: f.laden, von: geraet.name, ts: Date.now() });
+  Object.assign(f, { abt: abteilung, sonstAbt: abteilung, selbst: f.fest });
+  merke({ letzteAbt: { ...geraet.letzteAbt, [f.laden]: abteilung }, offen: { ...geraet.offen, [f.laden]: true } });
+  f.menge = 1;
+  f.bild = f.bildNeu = null;
+  zeigeBildFeld();
+  $('f-menge').textContent = 1;
+  $('f-name').value = $('f-notiz').value = $('f-ab').value = '';
+  schlageVor();
+  melde('eingetragen', false);
+  $('f-name').focus();
+}
+
+function neuerLaden(e) {
+  e.preventDefault();
+  const name = $('l-neu').value.trim();
+  if (!name) return $('l-neu').focus();
+  if (laeden.some(l => l.name.toLowerCase() === name.toLowerCase())) { $('l-sagt').textContent = t('ladenDoppelt'); return; }
+  const id = neueId(), ausEinst = !!$('s-name');
+  speicher.setzeHaus({ laeden: [...laeden, { id, name, app: '' }] });
+  merke({ offen: { ...geraet.offen, [id]: true } });
+  ausEinst ? neuImBlatt(Einst.einstellungen(zustand())) : zu();
+}
+
+// Ungeplantes: direkt in den Wagen, oder noch auf die Liste dieses Ladens
+function spontanRein(e, imWagen = true) {
+  e?.preventDefault();
+  const name = $('sp-name').value.trim(), { laden } = geraet.einkauf, jetzt = L.montag();
+  if (!name) { $('sp-sagt').textContent = t('fehltName'); return $('sp-name').focus(); }
+  zu();
+  const schon = Einkauf.lage(zustand()).offen.find(a => a.name.toLowerCase() === name.toLowerCase());
+  if (schon) {
+    if (!imWagen) return sag(t('doppelt', { x: name }));
+    speicher.setze(L.hakeAb(finde(schon.id), jetzt, laden, Date.now()));
+    return sag(t('imWagenM', { x: name }), () => speicher.setze(L.machAuf(finde(schon.id))));
+  }
+  const neu = { ...LEER, id: neueId(), name, laden, abt: L.gemerkteAbt(name, laden, artikel, reiheIn(laden)) ?? 'sonst', woche: jetzt, von: geraet.name, ts: Date.now(), spontan: true };
+  speicher.setze(imWagen ? L.hakeAb(neu, jetzt, laden, Date.now()) : neu);
+  sag(t(imWagen ? 'imWagenM' : 'aufListeM', { x: name }), () => speicher.loesche(neu.id));
+}
+
+async function meldeAn(e) {
+  e.preventDefault();
+  $('a-sagt').textContent = '';
+  try { await speicher.anmelden($('a-mail').value.trim(), $('a-pw').value); }
+  catch (x) { $('a-sagt').textContent = t(x.code === 'auth/network-request-failed' ? 'loginNetz' : 'loginFalsch'); }
+}
+
+const setzeLaden = (id, neu) => speicher.setzeHaus({ laeden: laeden.map(l => l.id === id ? { ...l, ...neu } : l) });
+
+const abtDoppelt = (name, ladenId, ausser) => (ladenId ? [ladenId] : ['allgemein', ...laeden.map(l => l.id)]).some(l => reiheIn(l).some(a => a !== ausser && abt(a).toLowerCase() === name.toLowerCase()));
+function neueAbteilung(name, ladenId, platzIn, nach) {
+  const id = 'x' + neueId(), neu = { abteilungen: [...abteilungen, { id, name, laden: ladenId }] };
+  if (platzIn) neu.laeden = laeden.map(l => l.id === platzIn ? { ...l, order: L.setzeNach(reiheIn(platzIn), id, nach) } : l);
+  speicher.setzeHaus(neu);
+  return id;
+}
+function abteilungDazu(e) {
+  e.preventDefault();
+  const hier = e.target.dataset.laden, name = $('n-name').value.trim();
+  const nur = e.target.querySelector('[data-a="gilt"][aria-pressed="true"]').dataset.id || null;
+  if (!name) return $('n-name').focus();
+  if (abtDoppelt(name, nur)) { $('n-sagt').textContent = t('abtDoppelt'); return; }
+  neueAbteilung(name, nur, hier, $('n-nach').value);
+  blatt(Einst.ladenSeite(zustand(), ladenMit(hier)));
+}
+function abteilungNennen(e) {
+  e.preventDefault();
+  const { id, laden } = e.target.dataset, name = $('n-name').value.trim(), da = abteilungen.find(x => x.id === id);
+  if (!name) return $('n-name').focus();
+  if (abtDoppelt(name, da?.laden ?? null, id)) { $('n-sagt').textContent = t('abtDoppelt'); return; }
+  if (name !== abt(id)) speicher.setzeHaus({ abteilungen: da ? abteilungen.map(x => x === da ? { ...x, name } : x) : [...abteilungen, { id, name, laden: null }] });
+  blatt(Einst.ladenSeite(zustand(), ladenMit(laden)));
+}
+
+// Kurz zeigen, dass der Haken sitzt, bevor die Zeile verschwindet. Gespeichert ist sofort.
+let pause = 0;
+function inDenWagen(a) {
+  document.querySelector(`.ware[data-id="${CSS.escape(a.id)}"]`)?.classList.add('drin');
+  clearTimeout(pause);
+  pause = setTimeout(() => { pause = 0; zeige(); }, 600);
+  speicher.setze(L.hakeAb(a, L.montag(), geraet.einkauf.laden, Date.now()));
+  sag(t('imWagenM', { x: a.name }), () => speicher.setze(a), 4000);
+}
+
+// Wechselt den Bildschirm im Einkauf. Ist nichts mehr zu klären, geht es von selbst zur Kasse.
+function schritt(neu) {
+  const e = { ...geraet.einkauf, ...neu };
+  if (e.schritt === 'klaeren' && !Einkauf.lage({ ...zustand(), einkauf: e }).fehlt.length) e.schritt = 'kasse';
+  merke({ einkauf: e });
+  clearTimeout(pause); pause = 0;
+  $('toast').hidden = true;
+  zeige();
+  scrollTo(0, 0);
+}
+function zurueck(id, a) {
+  if (a) speicher.setze(a);
+  if (geraet.einkauf) schritt({ schritt: 'klaeren', geklaert: (geraet.einkauf.geklaert ?? []).filter(x => x !== id) });
+}
+
+// Bildschirm bleibt beim Einkaufen an
+let sperre = null;
+async function wach() {
+  if (!geraet.einkauf || document.hidden || sperre || !navigator.wakeLock) return;
+  try {
+    sperre = await navigator.wakeLock.request('screen');
+    sperre.addEventListener('release', () => { sperre = null; });
+  } catch { sperre = null; }
+}
+
+const AKTION = {
+  woche(d) { ansicht = d.id; zeige(); scrollTo(0, 0); },
+  klapp(d) { merke({ offen: { ...geraet.offen, [d.id]: event.target.closest('button').getAttribute('aria-expanded') !== 'true' } }); zeige(); },
+  neu(d) {
+    entwurf = { laden: d.id, fest: !!d.abt, selbst: !!d.abt, abt: [d.abt, geraet.letzteAbt[d.id]].find(a => a && reiheIn(d.id).includes(a)) ?? null, name: '', notiz: '', menge: 1, art: 'normal', ab: '', aktiv: 'nein', wann: geraet.einkauf ? 'diese' : ansicht };
+    entwurf.sonstAbt = entwurf.abt;
+    blatt(formular(zustand(), entwurf));
+    $('f-name').focus();
+  },
+  aendern(d) {
+    const a = finde(d.id);
+    entwurf = { ...a, laden: L.ladenVon(a, laeden), ab: a.ab ? L.zeigeEuro(a.ab) : '', aktiv: a.aktiv ? 'ja' : 'nein', wann: a.woche > L.montag() ? 'naechste' : 'diese' };
+    blatt(formular(zustand(), entwurf));
+  },
+  setz(d) {
+    entwurf[d.feld] = d.id;
+    if (d.feld === 'abt') entwurf.selbst = true;
+    for (const b of $('blatt').querySelectorAll(`[data-feld="${d.feld}"]`)) b.setAttribute('aria-pressed', b.dataset.id === d.id);
+    if (d.feld === 'art') $('f-coupon').hidden = !L.brauchtApp(d.id);
+    if (d.feld === 'laden') { $('f-rabatt').hidden = d.id === 'allgemein'; $('f-abt').innerHTML = abtWahl(zustand(), entwurf); }
+  },
+  abtoffen() { entwurf.selbst = true; $('f-merk').hidden = true; $('f-abtW').hidden = false; $('f-abt').querySelector('[aria-pressed="true"]').focus(); },
+  abtneu() {
+    $('f-abt').querySelector('.leer').outerHTML = `<div class="bwf voll"><input id="f-neu" maxlength="40" autocomplete="off" aria-label="${t('abtName')}" placeholder="${esc(t('abtPh'))}"><button type="button" class="main" data-a="abtsetz">${t('eintragen')}</button></div>`;
+    $('f-neu').focus();
+  },
+  abtsetz() {
+    const name = $('f-neu').value.trim(), nur = entwurf.laden === 'allgemein' ? null : entwurf.laden;
+    if (!name) return $('f-neu').focus();
+    const da = reiheIn(entwurf.laden).find(a => abt(a).toLowerCase() === name.toLowerCase());
+    entwurf.abt = da ?? neueAbteilung(name, nur);
+    entwurf.selbst = true;
+    $('f-abt').innerHTML = abtWahl(zustand(), entwurf);
+    $('f-abt').querySelector('[aria-pressed="true"]').focus();
+  },
+  menge(d) { entwurf.menge = Math.max(1, Math.min(99, entwurf.menge + Number(d.id))); $('f-menge').textContent = entwurf.menge; },
+  // Steht noch etwas im Feld, wird es erst eingetragen
+  fertig() {
+    const etwas = () => entwurf && ($('f-name').value.trim() || entwurf.bildNeu || entwurf.bildLaeuft);
+    if (etwas()) trageEin();
+    if (!etwas()) zu();
+  },
+  weg() {
+    const a = finde(entwurf.id), daten = bilder.get(a?.bild);
+    zu();
+    if (!a) return;
+    speicher.loesche(a.id);
+    if (a.bild) speicher.loescheBild(a.bild);
+    sag(t('geloescht', { x: a.name }), () => { if (daten) speicher.setzeBild(a.bild, daten); speicher.setze(a); });
+  },
+  bild(d) { blatt(bildGross(t, finde(d.id))); },
+  bildweg() { entwurf.bild = entwurf.bildNeu = null; zeigeBildFeld(); },
+  hake(d) {
+    const a = finde(d.id);
+    if (geraet.einkauf && !a.done) return inDenWagen(a);
+    // Doppelt getippt: Die Zeile ist schon abgehakt, steht aber noch oben
+    if (geraet.einkauf && !event.target.closest('.wagen')) return;
+    speicher.setze(a.done ? L.machAuf(a) : L.hakeAb(a, L.montag(), null, Date.now()));
+  },
+
+  start() { blatt(Einkauf.ladenWahl(zustand())); },
+  los(d) { merke({ einkauf: { laden: d.id, start: Date.now() } }); ansicht = 'diese'; $('toast').hidden = true; zu(); scrollTo(0, 0); wach(); },
+  aktiviert(d) { speicher.setze({ ...finde(d.id), aktiv: true }); },
+  spontan() { blatt(Einkauf.spontan(zustand())); $('sp-name').focus(); },
+  spontanspaeter() { spontanRein(null, false); },
+  zurkasse() { schritt({ schritt: 'klaeren', geklaert: [] }); },
+  zurliste() { schritt({ schritt: null, geklaert: [], woanders: null }); },
+  dochda(d) { const a = finde(d.id); speicher.setze(L.hakeAb(a, L.montag(), geraet.einkauf.laden, Date.now())); schritt({}); sag(t('imWagenM', { x: a.name }), () => zurueck(d.id, a)); },
+  vergessen(d) { schritt({ geklaert: [...geraet.einkauf.geklaert, d.id] }); sag(t('vergessenM', { x: finde(d.id).name }), () => zurueck(d.id)); },
+  restlassen() { schritt({ geklaert: artikel.map(a => a.id) }); },
+  nichtda(d) { schritt({ woanders: d.id }); },
+  dochnicht() { schritt({ woanders: null }); },
+  verlege(d) {
+    const a = finde(d.id), name = d.ziel === 'allgemein' ? t('allgemein') : ladenMit(d.ziel).name;
+    speicher.setze(L.verlege(a, d.ziel, geraet.einkauf.laden, Date.now()));
+    schritt({ woanders: null });
+    sag(t('verlegt', { x: a.name, y: name }), () => zurueck(d.id, a));
+  },
+  beenden() {
+    const { offen, wagen } = Einkauf.lage(zustand());
+    merke({ einkauf: null });
+    sperre?.release();
+    ansicht = 'diese';
+    zeige();
+    scrollTo(0, 0);
+    sag(t('ende', { a: wagen.length, b: offen.length }));
+  },
+
+  zu,
+  einst() { blatt(Einst.einstellungen(zustand())); },
+  neuladen() { blatt(Einst.ladenDazu(zustand())); $('l-neu').focus(); },
+  sprache(d) { merke({ sprache: d.id }); zeige(); neuImBlatt(Einst.einstellungen(zustand())); },
+  laden(d) { blatt(Einst.ladenSeite(zustand(), laeden.find(l => l.id === d.id))); },
+  ladenfrage(d) { neuImBlatt(Einst.ladenSeite(zustand(), laeden.find(l => l.id === d.id), true)); dlg.scrollTop = dlg.scrollHeight; },
+  ladenweg(d) {
+    for (const a of artikel) if (a.laden === d.id) speicher.setze({ ...a, ...L.couponTeil('normal'), laden: 'allgemein', art: 'normal', notiz: [a.art !== 'normal' && t(a.art), a.notiz].filter(Boolean).join(' ').slice(0, 60) });
+    speicher.setzeHaus({ laeden: laeden.filter(l => l.id !== d.id), abteilungen: abteilungen.filter(e => e.laden !== d.id) });
+    blatt(Einst.einstellungen(zustand()));
+  },
+  abtseite(d) { blatt(Einst.abtDazu(zustand(), ladenMit(d.laden))); $('n-name').focus(); },
+  gilt(d) { for (const b of $('blatt').querySelectorAll('[data-a="gilt"]')) b.setAttribute('aria-pressed', b.dataset.id === d.id); },
+  abt(d) { blatt(Einst.abtSeite(zustand(), d.id, ladenMit(d.laden))); },
+  abtfrage(d) { blatt(Einst.abtSeite(zustand(), d.id, ladenMit(d.laden), true)); },
+  abtweg(d) { speicher.setzeHaus({ abteilungen: abteilungen.filter(e => e.id !== d.id) }); blatt(Einst.ladenSeite(zustand(), ladenMit(d.laden))); },
+  async kopiere() {
+    const text = L.macheSicherung(artikel, laeden, abteilungen), sagt = $('s-sagt');
+    sagt.classList.remove('f');
+    try { await navigator.clipboard.writeText(text); sagt.textContent = t('kopiert'); }
+    catch { $('s-ein').value = text; $('s-ein').select(); sagt.textContent = t('kopierVonHand'); }
+  },
+  spielein() {
+    const s = L.pruefeSicherung($('s-ein').value), sagt = $('s-sagt');
+    sagt.classList.toggle('f', !s);
+    sagt.textContent = t(s ? 'eingespielt' : 'kaputt');
+    if (s) { speicher.spieleEin(s.artikel, { abteilungen: s.abteilungen, ...(s.laeden && { laeden: s.laeden }) }); $('s-ein').value = ''; }
+  },
+  abfrage() { $('s-ab').innerHTML = Einst.abfrage(t); },
+  abmelden() { zu(); speicher.abmelden(); },
+  async pwneu() {
+    const mail = $('a-mail').value.trim();
+    if (!mail) { $('a-sagt').textContent = t('pwErst'); return $('a-mail').focus(); }
+    try { await speicher.passwortNeu(mail); } catch (x) { if (x.code === 'auth/network-request-failed') { $('a-sagt').textContent = t('loginNetz'); return; } }
+    $('a-sagt').textContent = t('pwMail');
+  }
+};
+
+document.addEventListener('click', e => { const b = e.target.closest('[data-a]'); if (b) AKTION[b.dataset.a](b.dataset); });
+document.addEventListener('submit', e => ({ 'f-artikel': trageEin, 'f-spontan': spontanRein, 'f-laden': neuerLaden, 'f-abteilung': abteilungDazu, 'f-abtname': abteilungNennen, 'f-login': meldeAn })[e.target.id]?.(e));
+document.addEventListener('input', e => {
+  if (e.target.id === 'f-name') schlageVor();
+  const m = e.target.closest('form')?.querySelector('.sagt'); if (m) { m.textContent = ''; } });
+document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.id === 'f-neu') { e.preventDefault(); AKTION.abtsetz(); } });
+document.addEventListener('change', e => {
+  if (e.target.id === 'f-datei' && e.target.files[0]) waehleBild(e.target.files[0]);
+  if (e.target.id === 's-name') merke({ name: e.target.value.trim() });
+  if (e.target.id === 'l-app') setzeLaden(e.target.dataset.id, { app: e.target.value.trim() });
+  if (e.target.id === 'l-name' && e.target.value.trim()) setzeLaden(e.target.dataset.id, { name: e.target.value.trim() });
+});
+document.addEventListener('toggle', e => { if (e.target.id === 'erl') merke({ offen: { ...geraet.offen, _erl: e.target.open } }); }, true);
+for (const [ziel, was] of [[document, 'visibilitychange'], [window, 'online'], [window, 'offline']]) ziel.addEventListener(was, () => { if (!document.hidden) { zeige(); wach(); raeumeBilder(); } });
+
+zeige();
+wach();
+oeffne({
+  daten(d) { artikel = d.artikel; laeden = d.laeden ?? L.START_LAEDEN; abteilungen = d.abteilungen ?? []; fehler = ''; zeige(); raeumeBilder(); },
+  konto(k) { konto = k; if (!k) { artikel = null; fehler = ''; if (dlg.open) zu(); } zeige(); },
+  fehler(k) { fehler = k; zeige(); }
+}).then(s => { speicher = s; zeige(); raeumeBilder(); }, e => { console.error(e); fehler = 'fLaden'; zeige(); });
+
+navigator.storage?.persist?.().catch(() => {});
+
+// Neue Version: beim Zurückkommen danach schauen und neu laden, aber nicht mitten im Eintragen
+if (navigator.serviceWorker) {
+  const lief = !!navigator.serviceWorker.controller;
+  navigator.serviceWorker.register('sw.js').then(r => document.addEventListener('visibilitychange', () => { if (!document.hidden) r.update().catch(() => {}); }), () => { /* ohne geht es auch, nur nicht offline */ });
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (!lief) return;
+    dlg.open ? dlg.addEventListener('close', () => location.reload(), { once: true }) : location.reload();
+  });
+}

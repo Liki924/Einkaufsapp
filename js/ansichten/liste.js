@@ -1,0 +1,31 @@
+import { alsDatum, artikelDerWoche, gruppiere, istAlt, ladenVon, plusWochen, reihenfolge } from '../logik.js';
+import { PLUS, REGLER, esc, zeile } from './teile.js';
+
+const spanne = w => {
+  const f = d => `${d.getDate()}.${d.getMonth() + 1}.`, von = alsDatum(w), bis = alsDatum(w);
+  bis.setDate(bis.getDate() + 6);
+  return `${f(von)} – ${f(bis)}`;
+};
+
+export function kopf(z) {
+  const { t } = z, tab = (id, w) => `<button role="tab" data-a="woche" data-id="${id}" aria-selected="${z.ansicht === id}">${t(id)}<small>${spanne(w)}</small></button>`;
+  return `<div class="in"><div class="top"><h1>${t('titel')}</h1><button class="rund" data-a="einst" aria-label="${t('einst')}">${REGLER}</button></div>
+  <div class="tabs" role="tablist">${tab('diese', z.jetzt)}${tab('naechste', plusWochen(z.jetzt, 1))}</div></div>`;
+}
+
+export function liste(z) {
+  const { t } = z, diese = z.ansicht === 'diese';
+  const da = artikelDerWoche(z.artikel, z.ansicht, z.jetzt), offen = da.filter(a => !a.done), fertig = da.filter(a => a.done);
+  const bereich = (laden, name) => {
+    const hier = offen.filter(a => ladenVon(a, z.laeden) === laden.id), auf = z.offen[laden.id] ?? hier.length > 0, id = esc(laden.id);
+    const plusText = laden.id === 'allgemein' ? t('plusA') : t('plus', { x: esc(name) });
+    return `<section class="bereich"><div class="bk"><button data-a="klapp" data-id="${id}" aria-expanded="${auf}"><i class="pf"></i><h2>${esc(name)}</h2><span class="z">${hier.length || t('leer')}</span></button>
+    <button class="plus" data-a="neu" data-id="${id}" aria-label="${plusText}">${PLUS}</button></div>
+    ${auf ? `<div class="in-b">${gruppiere(hier, reihenfolge(laden, z.abteilungen)).map(([abt, l]) => `<div class="abt"><h3>${esc(z.abt(abt))}</h3><button data-a="neu" data-id="${id}" data-abt="${abt}" aria-label="${plusText}, ${esc(z.abt(abt))}">${PLUS}</button></div>${l.map(a => zeile(t, a, { haken: diese, alt: istAlt(a, z.jetzt) })).join('')}`).join('')
+      || `<button class="link" data-a="neu" data-id="${id}">${plusText}</button>`}</div>` : ''}</section>`;
+  };
+  return `${diese && offen.length ? `<button class="main go" data-a="start">${t('start')}</button>` : ''}
+  ${bereich({ id: 'allgemein' }, t('allgemein'))}${z.laeden.map(l => bereich(l, l.name)).join('')}
+  <button class="link neu" data-a="neuladen">${t('neuLaden')}</button>
+  ${fertig.length ? `<details class="erl" id="erl" ${z.offen._erl ? 'open' : ''}><summary><i class="pf"></i>${t('erledigt')} (${fertig.length})</summary>${fertig.map(a => zeile(t, a, { haken: diese })).join('')}</details>` : ''}`;
+}

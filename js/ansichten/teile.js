@@ -1,0 +1,24 @@
+import { brauchtApp, zeigeEuro } from '../logik.js';
+
+export const esc = s => String(s ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
+const svg = d => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;
+export const PLUS = svg('M12 5v14M5 12h14'), REGLER = svg('M4 7h9M17 7h3M4 17h3M11 17h9M15 4.8v4.4M9 14.8v4.4'), HAKEN = svg('m5 12.5 4.5 4.5L19 7.5'), ZU = svg('M6 6l12 12M18 6 6 18'), GRIFF = svg('M5 7.5h14M5 12h14M5 16.5h14');
+
+export const abWert = (t, a) => a.ab ? ` ${t('ab', { x: zeigeEuro(a.ab) })}` : '';
+export const anzahl = (t, n) => n === 1 ? t('sache1') : t('sachen', { n });
+export const kopfzeile = (t, titel) => `<div class="bt"><h2>${esc(titel)}</h2><button data-a="zu" aria-label="${t('schliessen')}">${ZU}</button></div>`;
+
+// Die Bilddaten setzt app.js ein, sobald sie geladen sind
+export const bildKnopf = (t, a) => a.bild ? `<button class="bk-bild" data-a="bild" data-id="${esc(a.id)}" aria-label="${t('bildZeig', { x: esc(a.name) })}"><img data-bild="${esc(a.bild)}" alt=""></button>` : '';
+export const bildGross = (t, a) => `${kopfzeile(t, a.name)}<img class="gross-bild" data-bild="${esc(a.bild)}" alt="${esc(a.name)}">`;
+
+// opt: {haken, alt}
+export function zeile(t, a, opt) {
+  const info = [a.notiz, brauchtApp(a.art) && !a.aktiv && !a.done && t('nichtAktiv'), a.von && t('von', { x: a.von })].filter(Boolean).join(', ');
+  const tag = a.art !== 'normal'
+    ? `<span class="tag ${a.art} ${opt.alt ? 'alt' : ''}">${t(a.art)}${abWert(t, a)}${opt.alt ? `, ${t('alt')}` : ''}</span>`
+    : '';
+  const id = esc(a.id), n = esc(a.name);
+  return `<div class="row ${a.done ? 'done' : ''}">${opt.haken ? `<button class="chk" data-a="hake" data-id="${id}" aria-label="${t(a.done ? 'zurueck' : 'abhaken', { x: n })}"><i>${HAKEN}</i></button>` : ''}
+  <button class="txt" data-a="aendern" data-id="${id}"><b>${n}</b>${a.menge > 1 ? ` <span class="mg">${esc(a.menge)}×</span>` : ''}${info ? `<small>${esc(info)}</small>` : ''}</button>${tag}${bildKnopf(t, a)}</div>`;
+}
