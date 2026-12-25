@@ -1,5 +1,5 @@
 // Offline-Betrieb. Bei jeder Änderung an der App VERSION hochzählen, sonst merken die Handys nichts davon.
-const VERSION = 'einkaufsliste-5';
+const VERSION = 'einkaufsliste-6';
 const FIREBASE = 'einkaufsliste-firebase';
 const DATEIEN = [
   './', 'index.html', 'manifest.json', 'css/style.css', 'icons/icon-180.png', 'icons/icon-512.png',
