@@ -43,7 +43,7 @@ export function liste(z) {
     const plusText = laden.id === 'allgemein' ? t('plusA') : t('plus', { x: esc(name) });
     return `<section class="bereich"><div class="bk"><button data-a="klapp" data-id="${id}" aria-expanded="${auf}"><i class="pf"></i><h2>${esc(name)}</h2><span class="z">${hier.length || t('leer')}</span></button>
     <button class="plus" data-a="neu" data-id="${id}" aria-label="${plusText}">${PLUS}</button></div>
-    ${auf ? `<div class="in-b">${gruppiere(hier, reihenfolge(laden, z.abteilungen)).map(([abt, l]) => `<div class="abt"><h3>${esc(z.abt(abt))}</h3><button data-a="neu" data-id="${id}" data-abt="${abt}" aria-label="${plusText}, ${esc(z.abt(abt))}">${PLUS}</button></div>${l.map(a => zeile(t, a, { haken: diese, alt: istAlt(a, z.jetzt), voll: vollBei(z.bestand, a.name) })).join('')}`).join('')
+    ${auf ? `<div class="in-b">${gruppiere(hier, reihenfolge(laden, z.abteilungen)).map(([abt, l]) => `<div class="abt"><h3>${esc(z.abt(abt, laden.id))}</h3><button data-a="neu" data-id="${id}" data-abt="${abt}" aria-label="${plusText}, ${esc(z.abt(abt, laden.id))}">${PLUS}</button></div>${l.map(a => zeile(t, a, { haken: diese, alt: istAlt(a, z.jetzt), voll: vollBei(z.bestand, a.name) })).join('')}`).join('')
       || `<button class="link" data-a="neu" data-id="${id}">${plusText}</button>`}</div>` : ''}</section>`;
   };
   return `${diese && offen.length ? `${kosten(z, offen)}<button class="main" data-a="start">${t('start')}</button>` : ''}

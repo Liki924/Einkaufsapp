@@ -34,7 +34,7 @@ export function kopf(z) {
 function einsammeln(z) {
   const { t } = z, { offen, wagen } = lage(z);
   const ware = (a, k) => `<div class="wz"><button class="ware ${a.done ? 'drin' : ''}" data-a="hake" data-id="${esc(a.id)}" aria-label="${t(k, { x: esc(a.zeig) })}"><i>${HAKEN}</i><span><b>${nameMitMenge(a)}</b>${eingetragen(a)}${a.done ? (a.spontan ? `<small>${t('spontan')}</small>` : '') : rabatt(z, a)}</span></button>${a.done ? '' : bildKnopf(t, a)}${!a.done && a.prozent && !a.preis ? `<button class="rp" data-a="regal" data-id="${esc(a.id)}" aria-label="${esc(a.zeig)}: ${t('preisRein')}">${t('preisRein')}</button>` : ''}</div>`;
-  return `${gruppiere(offen, reihenfolge(laden(z), z.abteilungen)).map(([abt, l]) => `<section><h2 class="schild"><span>${esc(z.abt(abt))}</span></h2>${l.map(a => ware(a, 'abhaken')).join('')}</section>`).join('')}
+  return `${gruppiere(offen, reihenfolge(laden(z), z.abteilungen)).map(([abt, l]) => `<section><h2 class="schild"><span>${esc(z.abt(abt, laden(z).id))}</span></h2>${l.map(a => ware(a, 'abhaken')).join('')}</section>`).join('')}
     ${wagen.length ? `<section class="wagen"><h2>${t('wagen')}</h2><p class="hilf">${t('wagenHilf')}</p>${wagen.map(a => ware(a, 'zurueck')).join('')}</section>` : ''}`;
 }
 
@@ -72,8 +72,8 @@ export function leiste(z) {
   return `<div class="fuss"><div class="in">${s === 'klaeren' && z.einkauf.woanders ? `<button class="main sec" data-a="dochnicht">${t('zurueckK')}</button>` : s === 'klaeren' ? zurueck : s === 'kasse' ? `${zurueck}<button class="main ${ende}" data-a="beenden">${t('einkaufEnde')}</button>` : `<button class="main sec" data-a="spontan">${PLUS}${t('spontan')}</button><button class="main" data-a="zurkasse">${t('zurKasse')}</button>`}</div></div>`;
 }
 
-export const spontan = ({ t }) => `<form id="f-spontan" novalidate>${kopfzeile(t, t('spontanT'))}
-  <label for="sp-name">${t('name')}</label><input id="sp-name" maxlength="80" autocomplete="off" enterkeyhint="done" placeholder="${esc(t('spontanPh'))}">
+export const spontan = ({ t }, text = '') => `<form id="f-spontan" novalidate>${kopfzeile(t, t('spontanT'))}
+  <label for="sp-name">${t('name')}</label><input id="sp-name" value="${esc(text)}" maxlength="80" autocomplete="off" enterkeyhint="done" placeholder="${esc(t('spontanPh'))}">
   <p class="sagt f" id="sp-sagt" role="status"></p><button class="antwort gut">${t('spontanJa')}</button><button type="button" class="antwort" data-a="spontanspaeter">${t('spontanNein')}<small>${t('spontanNeinK')}</small></button></form>`;
 
 // Prozent stehen auf dem Coupon, den Preis dazu erfährt man erst am Regal

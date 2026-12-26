@@ -76,16 +76,29 @@ export function artikelDerWoche(artikel, ansicht, jetzt) {
 export const abgelaufeneBilder = (artikel, jetzt) => artikel.filter(a => a.bild && a.woche < jetzt);
 export const istAlt = (a, jetzt) => !a.done && a.art !== 'normal' && a.woche < jetzt;
 
-// eigene: [{id, name, laden}]. laden = null gilt überall. Trägt id einen eingebauten Namen, ist es nur eine Umbenennung.
+// eigene: [{id, name, laden, weg}]. laden = null: Abteilung in allen Läden. Mit laden: gibt es nur dort,
+// oder sie heißt dort anders als sonst (eingebaut oder auch mit laden = null vorhanden). weg: gibt es dort nicht.
 export function reihenfolge(laden, eigene = []) {
-  const extra = eigene.filter(e => !ABTEILUNGEN.includes(e.id) && (!e.laden || e.laden === laden?.id)).map(e => e.id);
+  const hier = e => !!e.laden && e.laden === laden?.id, weg = eigene.filter(e => e.weg && hier(e)).map(e => e.id);
+  const extra = [...new Set(eigene.filter(e => !ABTEILUNGEN.includes(e.id) && !weg.includes(e.id) && (!e.laden || hier(e))).map(e => e.id))];
   let order = [...new Set((laden?.order || []).filter(id => ABTEILUNGEN.includes(id) || extra.includes(id)))];
   if (!order.includes('sonst')) order = [...new Set([...order, ...ABTEILUNGEN])];
   // Was der Laden noch nicht kennt, kommt vor Sonstiges
   order.splice(order.indexOf('sonst'), 0, ...[...ABTEILUNGEN, ...extra].filter(id => !order.includes(id)));
   return order;
 }
-export const abtName = (id, eigene, t) => eigene.find(e => e.id === id)?.name ?? t('a_' + id);
+// Name, den die Abteilung ohne Umbenennung in einem Laden hätte. null: Es gibt sie nur in einem Laden.
+export const abtGrundname = (id, eigene, t) => eigene.find(e => e.id === id && !e.laden)?.name ?? (ABTEILUNGEN.includes(id) ? t('a_' + id) : null);
+export const abtName = (id, eigene, t, ladenId) => (ladenId && eigene.find(e => e.id === id && e.laden === ladenId))?.name ?? abtGrundname(id, eigene, t) ?? eigene.find(e => e.id === id)?.name ?? t('a_' + id);
+export function nenneAbt(eigene, id, name, ladenId, t) {
+  const rest = eigene.filter(e => e.id !== id || e.laden !== ladenId);
+  return name === abtGrundname(id, eigene, t) ? rest : [...rest, { id, name, laden: ladenId }];
+}
+// Früher galt eine Umbenennung in allen Läden. Jetzt hat jeder Laden seine eigene.
+export function jeLaden(eigene, laeden) {
+  const alt = e => !e.laden && ABTEILUNGEN.includes(e.id);
+  return [...eigene.filter(e => !alt(e)), ...eigene.filter(alt).flatMap(e => laeden.filter(l => !eigene.some(x => x.id === e.id && x.laden === l.id)).map(l => ({ ...e, laden: l.id })))];
+}
 export function setzeNach(order, id, nach) {
   const neu = order.filter(x => x !== id);
   neu.splice(neu.indexOf(nach) + 1, 0, id);

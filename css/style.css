@@ -137,9 +137,9 @@ section:not(.wagen) .ware.drin{background:light-dark(#dff2e6,#16331f)}
 dialog{border:0;padding:0;background:var(--bg);color:var(--ink);width:min(100%,560px);max-width:100%;max-height:94%;margin:auto auto 0;border-radius:20px 20px 0 0;overflow-y:auto;overscroll-behavior:contain}
 dialog::backdrop{background:#000a}
 #blatt{padding:0 16px calc(20px + env(safe-area-inset-bottom,0px))}
-.bt{position:sticky;top:0;z-index:2;display:flex;align-items:center;justify-content:space-between;gap:12px;background:var(--bg);margin:0 -16px;padding:14px 16px 10px}
+.bt{position:sticky;top:0;z-index:2;display:flex;align-items:center;gap:12px;background:var(--bg);margin:0 -16px;padding:14px 16px 10px}
 .bt h2{font-size:30px;overflow-wrap:anywhere}
-.bt button{flex:none;width:44px;border-radius:50%;background:var(--key);display:grid;place-items:center}.bt svg{width:20px;height:20px}
+.bt button{flex:none;width:44px;border-radius:50%;background:var(--key);display:grid;place-items:center}.bt svg{width:22px;height:22px;margin-right:2px}
 label,.lab{display:block;font-size:16px;font-weight:600;color:var(--ink);margin-top:16px}
 input,select{display:block;width:100%;min-height:52px;margin-top:6px;padding:0 12px;border:1.5px solid var(--soft);border-radius:10px;background:var(--bg);color:var(--ink);font-size:18px;font-weight:500}
 .wahl{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
@@ -163,6 +163,7 @@ input,select{display:block;width:100%;min-height:52px;margin-top:6px;padding:0 1
 .sagt{min-height:24px;margin-top:12px;color:var(--ink);font-weight:600}.sagt.f{color:var(--red)}.fest .sagt{min-height:0;margin:0}.fest .sagt:not(:empty){margin:8px 0}
 .unten{display:grid;grid-template-columns:2fr 1fr;gap:8px;margin-top:8px}
 .fest{position:sticky;bottom:0;background:var(--bg);margin:0 -16px;padding:4px 16px 8px;border-top:1px solid var(--line)}
+#e-fest .unten{grid-template-columns:3fr 2fr}#e-fest .main{padding-inline:4px}.griff:focus-visible{outline-offset:-3px}
 .fest .main{transition:background .15s,color .15s}
 /* Eintragen leuchtet erst, wenn bei „Was?“ etwas steht */
 #f-name:placeholder-shown~.fest .main,#v-name:placeholder-shown~.fest .main{background:var(--key);color:var(--ink)}
@@ -181,7 +182,7 @@ input,select{display:block;width:100%;min-height:52px;margin-top:6px;padding:0 1
 .sortier{position:relative}.sortier .ord{position:relative;background:var(--bg);transition:transform .15s}
 .sortier .zieht{z-index:1;transition:none;margin-inline:-10px;padding-inline:10px;border-radius:10px;border-color:transparent;background:var(--grund);color:#fff;box-shadow:0 8px 24px #0006}.zieht .griff,.zieht small{color:#fff}
 .bwf{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:end;margin-top:12px}.bwf .main{width:auto;min-height:52px}
-.frage{margin-top:16px;padding:14px;border:2px solid var(--red);border-radius:12px}.frage .unten{grid-template-columns:1fr 1fr;margin-top:12px}.frage .main:not(.sec),#f-name~.fest .frage .main{background:#b3171e;color:#fff}
+.frage{margin-top:16px;padding:14px;border:2px solid var(--red);border-radius:12px}.frage>.main{margin-top:10px}.frage .unten{grid-template-columns:1fr 1fr;margin-top:12px}.frage .main:not(.sec),#f-name~.fest .frage .main{background:#b3171e;color:#fff}
 .pv{border-bottom:1px solid var(--line)}.pv summary{display:flex;align-items:center;gap:10px;min-height:60px;padding:8px 0;cursor:pointer;list-style:none}.pv summary::-webkit-details-marker{display:none}
 .pv summary>span:nth-child(2){flex:1;overflow-wrap:anywhere}.pv b{font-weight:600}.pv .pr{flex:none;text-align:end}.pv[open] .pf{transform:rotate(45deg) translate(-2px,-2px)}
 .pv ul{list-style:none;margin:0;padding:0 0 12px 25px}.pv li{display:grid;grid-template-columns:76px minmax(0,1fr) auto;gap:8px;padding:5px 0;font-size:16px}.pv li,.pr{font-variant-numeric:tabular-nums}

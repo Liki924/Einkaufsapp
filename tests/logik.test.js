@@ -70,6 +70,23 @@ test('Name: eigener vor eingebautem',()=>{
   assert.equal(L.abtName('x1',eig,t),'Aktionsware');
   assert.equal(L.abtName('brot',eig,t),'T:a_brot');
 });
+test('Umbenennen gilt nur in einem Laden',()=>{
+  const t=k=>'T:'+k, n=L.nenneAbt([{id:'x2',name:'Tierfutter',laden:null}],'brot','Brot und Backzutaten','netto',t), m=L.nenneAbt(n,'x2','Tiere','netto',t);
+  assert.equal(L.abtName('brot',m,t,'netto'),'Brot und Backzutaten');
+  assert.equal(L.abtName('brot',m,t,'lidl'),'T:a_brot');assert.equal(L.abtName('brot',m,t),'T:a_brot');
+  assert.equal(L.abtName('x2',m,t,'netto'),'Tiere');assert.equal(L.abtName('x2',m,t,'lidl'),'Tierfutter');
+  assert.equal(L.reihenfolge({id:'netto'},m).filter(x=>x==='x2').length,1);
+  assert.deepEqual(L.nenneAbt(L.nenneAbt(m,'x2','Tierfutter','netto',t),'brot','T:a_brot','netto',t),[{id:'x2',name:'Tierfutter',laden:null}]);
+});
+test('Nur in einem Laden gelöscht',()=>{
+  const e=[{id:'x2',name:'Tierfutter',laden:null},{id:'x2',name:'Tierfutter',laden:'netto',weg:true}];
+  assert.ok(!L.reihenfolge({id:'netto',order:['x2','sonst']},e).includes('x2'));assert.ok(L.reihenfolge({id:'lidl'},e).includes('x2'));assert.ok(L.reihenfolge({id:'allgemein'},e).includes('x2'));
+});
+test('Alte Umbenennung für alle Läden wird eine je Laden',()=>{
+  const r=L.jeLaden([{id:'brot',name:'Neu',laden:null},{id:'brot',name:'Nur Lidl',laden:'lidl'},{id:'x2',name:'Tierfutter',laden:null}],[{id:'netto'},{id:'lidl'}]);
+  assert.deepEqual(r,[{id:'brot',name:'Nur Lidl',laden:'lidl'},{id:'x2',name:'Tierfutter',laden:null},{id:'brot',name:'Neu',laden:'netto'}]);
+  assert.deepEqual(L.jeLaden(r,[{id:'netto'},{id:'lidl'}]),r);
+});
 test('Ausverkauft: Ware wandert, der Coupon bleibt nicht dran',()=>{
   const v=L.verlege(a({art:'coupon',notiz:'-30 %',nichtIn:null}),'allgemein','lidl',50);
   assert.equal(v.laden,'allgemein');assert.equal(v.art,'normal');assert.equal(v.notiz,'');assert.equal(v.done,false);

@@ -3,7 +3,7 @@ import { esc, kopfzeile } from './teile.js';
 
 export function abtWahl(z, f) {
   const { t } = z, laden = z.laeden.find(l => l.id === f.laden) ?? { id: 'allgemein' };
-  return `${reihenfolge(laden, z.abteilungen).map(a => `<button type="button" data-a="setz" data-feld="abt" data-id="${esc(a)}" aria-pressed="${f.abt === a}">${esc(z.abt(a))}</button>`).join('')}
+  return `${reihenfolge(laden, z.abteilungen).map(a => `<button type="button" data-a="setz" data-feld="abt" data-id="${esc(a)}" aria-pressed="${f.abt === a}">${esc(z.abt(a, laden.id))}</button>`).join('')}
   <button type="button" class="leer" data-a="abtneu">+ ${t('abtNeu')}</button>`;
 }
 
