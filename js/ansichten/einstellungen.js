@@ -5,7 +5,7 @@ import { GRIFF, esc, kopfzeile } from './teile.js';
 const griff = (t, name) => `<button class="griff" aria-label="${t('zieh', { x: esc(name) })}">${GRIFF}</button>`;
 
 // Erscheint, sobald etwas geändert ist. Die Frage kommt dazu, wenn jemand ohne Speichern weg will.
-const leiste = t => `<div class="fest" id="e-fest" hidden><p class="warn" id="e-frage"><b>${t('speichernFrage')}</b></p><p class="sagt f" id="e-sagt" role="status"></p><div class="unten"><button class="main" data-a="speichern">${t('speichern')}</button><button class="main sec" data-a="verwerfen">${t('verwerfen')}</button></div></div>`;
+const leiste = t => `<div class="fest e-fest" id="e-fest" hidden><p class="warn" id="e-frage"><b>${t('speichernFrage')}</b></p><p class="sagt f" id="e-sagt" role="status"></p><div class="unten"><button class="main" data-a="speichern">${t('speichern')}</button><button class="main sec" data-a="verwerfen">${t('verwerfen')}</button></div></div>`;
 
 // Läden erst, wenn die Liste geladen ist: Sonst würden die Start-Läden die echten überschreiben
 export function einstellungen(z) {

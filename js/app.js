@@ -143,10 +143,62 @@ function meldeOben(text) {
 }
 function blatt(html) {
   $('blatt').innerHTML = html;
-  if (!dlg.open) dlg.showModal();
+  if (!dlg.open) { dlg.showModal(); gleite($('blatt')); }
   setzeBilderEin();
 }
-const zu = () => dlg.close();
+
+// Blätter gleiten von unten herein und nach unten hinaus
+const ruhig = matchMedia('(prefers-reduced-motion:reduce)');
+function gleite(el, hinaus) {
+  if (ruhig.matches) return null;
+  const weg = [{ transform: 'translateY(100%)' }, { transform: 'none' }];
+  return el.animate(hinaus ? weg.reverse() : weg, { duration: hinaus ? 200 : 300, easing: hinaus ? 'ease-in' : 'cubic-bezier(.2,.8,.2,1)', fill: hinaus ? 'forwards' : 'none' });
+}
+const blende = (el, von, bis) => ruhig.matches ? null : el.animate([{ opacity: von }, { opacity: bis }], { duration: 200, fill: 'forwards' });
+let schliesst = false;
+function zu() {
+  if (!dlg.open || schliesst) return;
+  zeige();
+  const bewegt = gleite($('blatt'), true);
+  if (!bewegt) return schluss();
+  schliesst = true;
+  dlg.classList.add('geht');
+  for (const el of dlg.querySelectorAll('.hinten')) gleite(el, true);
+  for (const el of dlg.querySelectorAll('.schleier')) blende(el, 1, 0);
+  bewegt.onfinish = schluss;
+}
+// Ein zweiter Tipp, während das Blatt schon hinausgleitet, darf nichts mehr auslösen
+for (const was of ['click', 'submit', 'keydown']) dlg.addEventListener(was, e => { if (schliesst) { e.preventDefault(); e.stopPropagation(); } }, true);
+
+// Standbild des offenen Blatts. Ohne ids, damit $() immer das echte findet.
+function standbild() {
+  const echt = $('blatt'), bild = echt.cloneNode(true), felder = echt.querySelectorAll('input, select');
+  bild.querySelectorAll('input, select').forEach((f, i) => { f.value = felder[i].value; });
+  for (const el of [bild, ...bild.querySelectorAll('[id]')]) el.removeAttribute('id');
+  bild.inert = true;
+  bild.classList.add('hinten');
+  return bild;
+}
+// Das bisherige Blatt bleibt abgedunkelt hinter dem neuen liegen
+function legeDahinter() {
+  const bild = standbild(), schleier = document.createElement('div'), y = $('blatt').scrollTop;
+  schleier.className = 'schleier';
+  $('blatt').before(bild, schleier);
+  bild.scrollTop = y;
+  blende(schleier, 0, 1);
+}
+// Das vorderste gleitet hinaus, darunter liegt schon das vorige
+function nimmWeg() {
+  const bild = standbild(), y = $('blatt').scrollTop, schleier = [...dlg.querySelectorAll('.schleier')].at(-1);
+  schleier.previousElementSibling.remove();
+  if (ruhig.matches) return schleier.remove();
+  $('blatt').getAnimations().forEach(a => a.cancel());
+  schleier.classList.replace('schleier', 'geht');
+  $('blatt').after(schleier, bild);
+  bild.scrollTop = y;
+  blende(schleier, 1, 0);
+  gleite(bild, true).onfinish = () => { schleier.remove(); bild.remove(); };
+}
 
 // Seiten, von denen es weitergeht, von außen nach innen: {zeichne, y, laden, neu, frage}
 // neu: geändert, aber noch nicht gespeichert. danach: wohin es geht, sobald das geklärt ist
@@ -166,7 +218,7 @@ function geaendert(p) {
 function zeichne(y = 0) {
   blatt(ebene().zeichne());
   zeigeLeiste();
-  dlg.scrollTop = y;
+  $('blatt').scrollTop = y;
 }
 function zeigeLeiste() {
   if (!$('e-fest')) return;
@@ -174,9 +226,11 @@ function zeigeLeiste() {
   $('e-frage').hidden = !danach;
 }
 function geh(malen, laden) {
-  if (pfad.length) Object.assign(ebene(), { y: dlg.scrollTop, frage: false });
+  const tiefer = pfad.length > 0;
+  if (tiefer) { Object.assign(ebene(), { y: $('blatt').scrollTop, frage: false }); legeDahinter(); }
   pfad.push({ zeichne: malen, laden, neu: {} });
   zeichne();
+  if (tiefer) gleite($('blatt'));
 }
 // Fragt nach, falls hier etwas noch nicht gespeichert ist
 function haeltAuf(weiter) {
@@ -188,15 +242,19 @@ function haeltAuf(weiter) {
 }
 function rueck() {
   if (haeltAuf(rueck)) return;
+  if (pfad.length < 2) return zu();
+  nimmWeg();
   pfad.pop();
-  pfad.length ? zeichne(ebene().y) : zu();
+  zeichne(ebene().y);
 }
-// Neben das Blatt getippt: alles schließen
+// Das X: alles schließen
 function raus() {
   while (pfad.length) {
     if (haeltAuf(raus)) return;
+    if (!pfad.slice(0, -1).some(geaendert)) break;
+    nimmWeg();
     pfad.pop();
-    if (geaendert(ebene())) zeichne(ebene().y);
+    zeichne(ebene().y);
   }
   zu();
 }
@@ -205,7 +263,7 @@ function geklaert(meldung) {
   ebene().neu = {};
   danach = null;
   if (meldung) meldeOben(t(meldung));
-  weiter ? weiter() : zeichne(dlg.scrollTop);
+  weiter ? weiter() : zeichne($('blatt').scrollTop);
 }
 function speichereSeite() {
   const { laden, neu } = ebene();
@@ -226,8 +284,19 @@ function setzeHaus(teil) {
   speicher.setzeHaus(teil);
 }
 
-dlg.addEventListener('close', () => { entwurf = null; pfad = []; danach = null; $('blatt').innerHTML = ''; zeige(); });
-dlg.addEventListener('click', e => { if (e.target === dlg) raus(); });
+// Räumt sofort auf und nicht erst beim close-Ereignis: Das kommt später und könnte ein neu geöffnetes Blatt treffen
+function schluss() {
+  dlg.close();
+  entwurf = null; pfad = []; danach = null; schliesst = false;
+  dlg.classList.remove('geht');
+  $('blatt').getAnimations().forEach(a => a.cancel());
+  $('blatt').innerHTML = '';
+  dlg.replaceChildren($('blatt'));
+  zeige();
+}
+dlg.addEventListener('close', () => { if (!dlg.open && $('blatt').innerHTML) schluss(); });
+// Auf das Menü dahinter getippt: einen Schritt zurück
+dlg.addEventListener('click', e => { if (!e.target.closest('.blatt')) rueck(); });
 dlg.addEventListener('cancel', e => { if (e.target === dlg) { e.preventDefault(); rueck(); } });
 
 // Sortiert wird erst nur hier auf dem Handy, verschickt wird beim Speichern
@@ -236,12 +305,12 @@ function sortiere(liste, von, nach, fokus) {
   if (liste === 'laeden') neu.folge = L.verschiebe(laedenJetzt(), von, nach - von).map(l => l.id);
   else neu.order = L.verschiebe(L.reihenfolge(ladenJetzt(liste), abteilungen), von, nach - von);
   danach = null;
-  zeichne(dlg.scrollTop);
+  zeichne($('blatt').scrollTop);
   $('blatt').querySelectorAll('.griff')[fokus]?.focus({ preventScroll: true });
 }
 dlg.addEventListener('pointerdown', e => {
   const griff = e.target.closest('.griff');
-  if (griff && e.button === 0) ziehe(e, griff, dlg, (von, nach) => sortiere(griff.closest('.sortier').dataset.liste, von, nach));
+  if (griff && e.button === 0) ziehe(e, griff, $('blatt'), (von, nach) => sortiere(griff.closest('.sortier').dataset.liste, von, nach));
 });
 // Ohne Finger geht es mit den Pfeiltasten
 dlg.addEventListener('keydown', e => {
@@ -373,7 +442,7 @@ function neuerLaden(e) {
   const id = neueId();
   setzeHaus({ laeden: [...laeden, { id, name, app: '' }] });
   merke({ offen: { ...geraet.offen, [id]: true } });
-  pfad.length ? zeichne(dlg.scrollTop) : zu();
+  pfad.length ? zeichne($('blatt').scrollTop) : zu();
 }
 
 // Ungeplantes: direkt in den Wagen, oder noch auf die Liste dieses Ladens
@@ -568,12 +637,12 @@ const AKTION = {
   menge(d) { const um = entwurf.einheit === 'kg' ? 0.25 : 1; setzeMenge(Math.max(um, Math.min(99, entwurf.menge + um * Number(d.id)))); },
   trotzdem() { frage.weiter(); },
   dochkein() { frage.lass(); },
-  regal(d) { blatt(Einkauf.regal(zustand(), mitAnzeige(finde(d.id)))); $('r-preis').focus(); },
+  regal(d) { blatt(Einkauf.regal(zustand(), mitAnzeige(finde(d.id)))); $('r-preis').focus({ preventScroll: true }); },
 
   seite(d) { seite = d.id; zeige(); scrollTo(0, 0); },
   stand(d) { const w = findeWare(d.key); if (w && w.stand !== d.id) setzeStand(w, d.id); },
   ware(d) { const w = findeWare(d.key); entwurf = { key: w.key, zeig: w.zeig, laden: 'allgemein', abt: w.abt }; blatt(Inventur.wareBlatt(zustand(), entwurf)); },
-  wareneu() { entwurf = { laden: 'allgemein', abt: null, stand: 'da' }; blatt(Inventur.wareBlatt(zustand(), entwurf)); $('v-name').focus(); },
+  wareneu() { entwurf = { laden: 'allgemein', abt: null, stand: 'da' }; blatt(Inventur.wareBlatt(zustand(), entwurf)); $('v-name').focus({ preventScroll: true }); },
   wareweg() { const w = findeWare(entwurf.key); zu(); if (!w) return; merkeWare(w, { weg: true }); sag(t('wareWegM', { x: w.zeig }), () => merkeWare(w)); },
   // Steht noch etwas im Feld, wird es erst eingetragen
   fertig() {
@@ -612,7 +681,7 @@ const AKTION = {
   start() { blatt(Einkauf.ladenWahl(zustand())); },
   los(d) { merke({ einkauf: { laden: d.id, start: Date.now() } }); ansicht = 'diese'; seite = 'liste'; $('toast').hidden = true; zu(); scrollTo(0, 0); wach(); },
   aktiviert(d) { speicher.setze({ ...finde(d.id), aktiv: true }); },
-  spontan() { spText = ''; geh(() => Einkauf.spontan(zustand(), spText)); $('sp-name').focus(); },
+  spontan() { spText = ''; geh(() => Einkauf.spontan(zustand(), spText)); $('sp-name').focus({ preventScroll: true }); },
   spontanspaeter() { spontanRein(null, false); },
   zurkasse() { schritt({ schritt: 'klaeren', geklaert: [] }); },
   zurliste() { schritt({ schritt: null, geklaert: [], woanders: null }); },
@@ -639,24 +708,25 @@ const AKTION = {
 
   zu,
   rueck,
+  raus,
   speichern: speichereSeite,
   verwerfen() { geklaert(); },
-  bleib() { ebene().frage = false; zeichne(dlg.scrollTop); },
+  bleib() { ebene().frage = false; zeichne($('blatt').scrollTop); },
   einst() { geh(() => Einst.einstellungen({ ...zustand(), laeden: laedenJetzt() }), 'laeden'); },
-  neuladen() { blatt(Einst.ladenDazu(zustand())); $('l-neu').focus(); },
-  sprache(d) { merke({ sprache: d.id }); zeige(); zeichne(dlg.scrollTop); },
+  neuladen() { blatt(Einst.ladenDazu(zustand())); $('l-neu').focus({ preventScroll: true }); },
+  sprache(d) { merke({ sprache: d.id }); zeige(); zeichne($('blatt').scrollTop); },
   laden(d) { geh(() => Einst.ladenSeite(zustand(), ladenJetzt(d.id), ebene().frage), d.id); },
-  ladenfrage() { ebene().frage = true; zeichne(dlg.scrollHeight); },
+  ladenfrage() { ebene().frage = true; zeichne($('blatt').scrollHeight); },
   ladenweg(d) {
     for (const a of artikel) if (a.laden === d.id) speicher.setze({ ...a, ...L.couponTeil('normal'), laden: 'allgemein', art: 'normal', prozent: null, grund: null, preis: a.grund ?? a.preis ?? null, notiz: [a.art !== 'normal' && t(a.art) + (a.prozent ? ` −${L.zeigeZahl(a.prozent)} %` : ''), a.notiz].filter(Boolean).join(' ').slice(0, 60) });
     ebene().neu = {};
     setzeHaus({ laeden: laeden.filter(l => l.id !== d.id), abteilungen: abteilungen.filter(e => e.laden !== d.id) });
     rueck();
   },
-  abtseite(d) { geh(() => Einst.abtDazu(zustand(), ladenJetzt(d.laden))); $('n-name').focus(); },
+  abtseite(d) { geh(() => Einst.abtDazu(zustand(), ladenJetzt(d.laden))); $('n-name').focus({ preventScroll: true }); },
   gilt(d) { for (const b of $('blatt').querySelectorAll('[data-a="gilt"]')) b.setAttribute('aria-pressed', b.dataset.id === d.id); },
   abt(d) { geh(() => Einst.abtSeite(zustand(), d.id, ladenJetzt(d.laden), ebene().frage)); },
-  abtfrage() { ebene().frage = true; zeichne(dlg.scrollTop); },
+  abtfrage() { ebene().frage = true; zeichne($('blatt').scrollTop); },
   abtalt(d) { setzeHaus({ abteilungen: abteilungen.filter(e => e.id !== d.id || e.laden !== d.laden) }); rueck(); },
   abtweg(d) {
     const rest = abteilungen.filter(e => e.id !== d.id || e.laden !== d.laden), auchSonst = rest.some(e => e.id === d.id && !e.laden);
@@ -711,7 +781,7 @@ wach();
 oeffne({
   daten(d) { artikel = d.artikel; laeden = d.laeden ?? L.START_LAEDEN; abteilungen = L.jeLaden(d.abteilungen ?? [], laeden); vorrat = d.vorrat ?? {}; fehler = ''; zeige(); raeumeBilder(); },
   konto(k) {
-    if (!k || k.haushalt !== konto?.haushalt) { artikel = null; fehler = ''; if (dlg.open) zu(); }
+    if (!k || k.haushalt !== konto?.haushalt) { artikel = null; fehler = ''; if (dlg.open) schluss(); }
     konto = k; zeige();
   },
   fehler(k) { fehler = k; zeige(); }

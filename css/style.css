@@ -134,12 +134,17 @@ section:not(.wagen) .ware.drin{background:light-dark(#dff2e6,#16331f)}
 #oben:popover-open{animation:rein .2s ease-out}@keyframes rein{from{transform:translateY(-120%)}}
 
 /* Blatt von unten */
-dialog{border:0;padding:0;background:var(--bg);color:var(--ink);width:min(100%,560px);max-width:100%;max-height:94%;margin:auto auto 0;border-radius:20px 20px 0 0;overflow-y:auto;overscroll-behavior:contain}
-dialog::backdrop{background:#000a}
-#blatt{padding:0 16px calc(20px + env(safe-area-inset-bottom,0px))}
+dialog{border:0;padding:0;margin:0;background:none;color:var(--ink);width:100%;height:100%;max-width:none;max-height:none;overflow:hidden;overflow:clip}
+dialog[open]{display:grid;grid-template:100%/100%}dialog>*{grid-area:1/1}
+dialog::backdrop,.schleier,dialog>.geht{background:#000a}.schleier,dialog>.geht{position:relative}dialog>.geht{pointer-events:none}
+dialog[open]::backdrop{animation:dunkel .25s}@keyframes dunkel{from{opacity:0}}
+dialog.geht::backdrop{animation:hell .2s forwards}@keyframes hell{to{opacity:0}}
+.blatt{position:relative;isolation:isolate;align-self:end;justify-self:center;width:min(100%,560px);max-height:94%;border-radius:20px 20px 0 0;background:var(--bg);overflow:hidden auto;overscroll-behavior:contain;padding:0 16px}
+/* Als eigenes Stück und nicht als padding: Sonst klebt die Leiste unten mit Abstand und die Liste scheint durch */
+.blatt::after{content:"";display:block;height:calc(20px + env(safe-area-inset-bottom,0px))}
 .bt{position:sticky;top:0;z-index:2;display:flex;align-items:center;gap:12px;background:var(--bg);margin:0 -16px;padding:14px 16px 10px}
-.bt h2{font-size:30px;overflow-wrap:anywhere}
-.bt button{flex:none;width:44px;border-radius:50%;background:var(--key);display:grid;place-items:center}.bt svg{width:22px;height:22px;margin-right:2px}
+.bt h2{flex:1;min-width:0;font-size:30px;overflow-wrap:anywhere}
+.bt button{flex:none;width:44px;border-radius:50%;background:var(--key);display:grid;place-items:center}.bt svg{width:22px;height:22px}.bt [data-a=rueck] svg{margin-right:2px}
 label,.lab{display:block;font-size:16px;font-weight:600;color:var(--ink);margin-top:16px}
 input,select{display:block;width:100%;min-height:52px;margin-top:6px;padding:0 12px;border:1.5px solid var(--soft);border-radius:10px;background:var(--bg);color:var(--ink);font-size:18px;font-weight:500}
 .wahl{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
@@ -159,11 +164,11 @@ input,select{display:block;width:100%;min-height:52px;margin-top:6px;padding:0 1
 .zahlst output{display:flex;align-items:center;height:52px;margin-top:6px;font-size:26px;font-weight:700}
 .zahlst output,.kosten,.lw b{font-variant-numeric:tabular-nums}
 .warn{margin-top:14px;font-size:18px}.warn b{display:block;font-size:20px;margin-bottom:2px}.unten.halb{grid-template-columns:1fr 1fr;margin-top:16px}
-@media (max-width:350px){#f-preis{padding:0 8px}#f-preis::placeholder{font-size:15px}.sr{width:84px}.sr button{font-size:13px}}
+@media (max-width:350px){.bt{gap:8px}.bt h2{font-size:24px}#f-preis{padding:0 8px}#f-preis::placeholder{font-size:15px}.sr{width:84px}.sr button{font-size:13px}}
 .sagt{min-height:24px;margin-top:12px;color:var(--ink);font-weight:600}.sagt.f{color:var(--red)}.fest .sagt{min-height:0;margin:0}.fest .sagt:not(:empty){margin:8px 0}
 .unten{display:grid;grid-template-columns:2fr 1fr;gap:8px;margin-top:8px}
 .fest{position:sticky;bottom:0;background:var(--bg);margin:0 -16px;padding:4px 16px 8px;border-top:1px solid var(--line)}
-#e-fest .unten{grid-template-columns:3fr 2fr}#e-fest .main{padding-inline:4px}.griff:focus-visible{outline-offset:-3px}
+.e-fest .unten{grid-template-columns:3fr 2fr}.e-fest .main{padding-inline:4px}.griff:focus-visible{outline-offset:-3px}
 .fest .main{transition:background .15s,color .15s}
 /* Eintragen leuchtet erst, wenn bei „Was?“ etwas steht */
 #f-name:placeholder-shown~.fest .main,#v-name:placeholder-shown~.fest .main{background:var(--key);color:var(--ink)}
@@ -173,8 +178,8 @@ input,select{display:block;width:100%;min-height:52px;margin-top:6px;padding:0 1
 .jede input:checked{background:var(--ok);border-color:var(--ok)}.jede input:checked::after{background:#fff;transform:translateX(22px)}
 .lw{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;min-height:64px;padding:8px 16px;margin-top:8px;border-radius:12px;background:var(--key);text-align:start;font-weight:600;font-size:20px;overflow-wrap:anywhere}
 .lw>span{flex:none;text-align:end}.lw b{display:block;font-size:19px}.lw small{display:block;font-size:15px;font-weight:500;color:var(--soft)}
-#blatt section{border-top:1px solid var(--line);margin-top:22px}
-#blatt section h3{font-size:20px;margin-top:16px}
+.blatt section{border-top:1px solid var(--line);margin-top:22px}
+.blatt section h3{font-size:20px;margin-top:16px}
 .hilf{color:var(--soft);font-size:15px;margin-top:4px}
 .ord{display:flex;align-items:center;gap:6px;min-height:52px;border-bottom:1px solid var(--line)}
 .ord>:first-child{flex:1;text-align:start;font-weight:600;overflow-wrap:anywhere}
