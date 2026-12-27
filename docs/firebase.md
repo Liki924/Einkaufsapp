@@ -31,16 +31,42 @@ Alles hier passiert in der [Firebase-Konsole](https://console.firebase.google.co
    - Feld `haushalt`, Typ `string`, Wert `main` für unseren Haushalt, für einen anderen ein eigener Name, zum Beispiel `kumpel1`
 4. Die Person öffnet die App, trägt ihre E-Mail ein, tippt auf „Passwort vergessen“ und legt über die E-Mail ihr eigenes Passwort fest.
 
-Gleicher Wert bei `haushalt` heißt gemeinsame Liste. Der Wert muss Buchstabe für Buchstabe gleich sein, auch groß und klein, und darf keinen Schrägstrich enthalten. Ein neuer Haushalt entsteht von selbst, sobald jemand den neuen Wert hat und etwas einträgt.
+Gleicher Wert bei `haushalt` heißt gemeinsame Liste. Der Wert muss Buchstabe für Buchstabe gleich sein, auch groß und klein, und darf keinen Schrägstrich enthalten. Ein neuer Haushalt entsteht von selbst, sobald sich jemand mit dem neuen Wert anmeldet. Er ist von Anfang an verschlüsselt.
 
-Steht in der App „Noch nicht freigeschaltet“, fehlt der Eintrag, die UID ist falsch kopiert oder das Feld heißt nicht genau `haushalt`. Sobald der Eintrag stimmt, geht die Liste von selbst auf.
+Für einen Haushalt, der schon verschlüsselt ist, reichen die Schritte 1 und 4. Statt des Eintrags in `konten` verschickt jemand aus dem Haushalt eine Einladung (Einstellungen > „Jemanden einladen“). Die trägt das Konto ein und bringt den Schlüssel mit. Ein Eintrag von Hand gibt keinen Schlüssel.
+
+Steht in der App „Noch in keinem Haushalt“, fehlt der Eintrag, die UID ist falsch kopiert oder das Feld heißt nicht genau `haushalt`. Sobald der Eintrag stimmt, geht die Liste von selbst auf.
 
 ## Jemanden entfernen
 
 1. In `konten` das Dokument mit der UID löschen. Das wirkt sofort.
-2. Unter Authentication > Nutzer das Konto löschen.
+2. In `schluessel` das Dokument mit derselben UID löschen.
+3. Unter Authentication > Nutzer das Konto löschen.
+
+Den Schlüssel des Haushalts kennt das Handy der Person womöglich noch. An die Daten kommt sie damit nicht mehr, weil die Regeln sie nicht lassen. Einen neuen Schlüssel vergeben kann die App noch nicht.
 
 Die Liste des Haushalts bleibt stehen. Soll sie auch weg: in Firestore `haushalt/{Name}` samt Untersammlungen löschen.
+
+## Verschlüsselung
+
+Jeder Haushalt hat einen eigenen Schlüssel. Er entsteht auf dem Handy und liegt in Firebase nur verschlossen, für jedes Konto einmal mit dessen Passwort (Sammlung `schluessel`). Beim Anmelden schließt das Handy ihn auf und merkt ihn sich bis zum Abmelden.
+
+**Einschalten bei einer bestehenden Liste**, genau in dieser Reihenfolge:
+
+1. Neue Regeln einsetzen (siehe oben, Schritt 3). Die alte App-Version läuft damit weiter.
+2. Neue App-Version hochladen und auf allen Handys des Haushalts einmal mit Internet öffnen.
+3. Auf einem Handy: Einstellungen > „Verschlüsselung einschalten“, Passwort eingeben, Notfall-Code sicher ablegen.
+4. Allen anderen im Haushalt je eine Einladung schicken. Sie fügen sie in der App ein.
+
+Ausschalten geht nicht.
+
+**Was in Firebase noch lesbar ist:** E-Mail-Adressen der Konten, wer zu welchem Haushalt gehört, wie viele Artikel und Fotos es gibt und wann sich etwas geändert hat. Namen, Preise, Notizen, Fotos, Läden und Inventur sind verschlüsselt.
+
+**Passwort neu gesetzt:** Auf einem Handy, das noch nicht abgemeldet wurde, geht es nach dem Anmelden normal weiter. Auf einem neuen Handy fehlt der Schlüssel, dann hilft eine Einladung oder der Notfall-Code.
+
+**Grenzen:** Der Schutz ist so gut wie die Passwörter, deshalb die 14 Zeichen. Die Einladung enthält den Schlüssel, also nur direkt an die Person schicken. Und wer die App veröffentlicht, könnte sie theoretisch so ändern, dass sie Schlüssel verrät. Dagegen hilft Verschlüsselung in einer Website nicht.
+
+Technik: `js/daten/krypto.js`. AES-GCM mit 256 Bit für Inhalte, PBKDF2-SHA256 mit 600.000 Runden für das Passwort.
 
 ## Viele Login-Versuche
 

@@ -1,4 +1,5 @@
 import { ABTEILUNGEN, abtGrundname, reihenfolge } from '../logik.js';
+import { einstTeil } from './tresor.js';
 import { GRIFF, esc, kopfzeile } from './teile.js';
 
 // liste: 'laeden' oder die id des Ladens, dessen Abteilungen sortiert werden
@@ -14,6 +15,7 @@ export function einstellungen(z) {
   <p class="lab">${t('sprache')}</p><div class="wahl gleich"><button data-a="sprache" data-id="de" aria-pressed="${z.sprache === 'de'}">Deutsch</button><button data-a="sprache" data-id="sq" aria-pressed="${z.sprache === 'sq'}">Shqip</button></div>
   <label for="s-name">${t('deinName')}</label><input id="s-name" maxlength="30" autocomplete="given-name" value="${esc(z.name)}"><p class="hilf">${t('nameHilf')}</p>
   ${z.artikel ? `<section><h3>${t('laeden')}</h3><p class="hilf">${t('ladenHilf')}</p><div class="sortier" data-liste="laeden">${z.laeden.map(l => `<div class="ord"><button data-a="laden" data-id="${esc(l.id)}">${esc(l.name)}</button>${griff(t, l.name)}</div>`).join('')}</div>${ladenNeu(z)}</section>` : ''}
+  ${einstTeil(z)}
   ${z.konto ? `<section><h3>${t('konto')}</h3><p class="hilf">${esc(z.konto.email)}</p><div id="s-ab"><button class="link rot" data-a="abfrage">${t('abmelden')}</button></div></section>` : ''}${leiste(t)}`;
 }
 export const abfrage = t => `<div class="frage"><p>${t('abmeldenFrage')}</p><div class="unten"><button class="main sec" data-a="bleib">${t('schliessen')}</button><button class="main" data-a="abmelden">${t('abmelden')}</button></div></div>`;

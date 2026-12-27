@@ -8,16 +8,68 @@ service cloud.firestore {
         && get(/databases/$(database)/documents/konten/$(request.auth.uid)).data.haushalt == haus;
     }
 
-    // Freigabeliste: Eintraege macht nur der Admin hier in der Konsole
+    // Welches Konto gehoert zu welchem Haushalt. Eintraege macht der Admin in der Konsole
+    // oder jemand mit einer gueltigen Einladung, die dabei verbraucht wird.
     match /konten/{uid} {
       allow get: if request.auth != null && request.auth.uid == uid;
+      allow create: if request.auth != null && request.auth.uid == uid && eingeladen(request.resource.data);
+    }
+    function eingeladen(neu) {
+      return neu.keys().hasOnly(['haushalt', 'einladung'])
+        && neu.haushalt.matches('[^/]{1,100}') && neu.einladung.matches('[0-9A-Z]{26}')
+        && get(/databases/$(database)/documents/haushalt/$(neu.haushalt)/einladungen/$(neu.einladung)).data.bis > request.time
+        && !existsAfter(/databases/$(database)/documents/haushalt/$(neu.haushalt)/einladungen/$(neu.einladung));
+    }
+
+    // Schluessel des Haushalts, verschlossen mit dem Passwort des Kontos
+    match /schluessel/{uid} {
+      allow get, delete: if request.auth != null && request.auth.uid == uid;
+      allow create, update: if request.auth != null && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['haushalt', 'salz', 'runden', 'c'])
+        && request.resource.data.c.size() < 500;
     }
 
     // Jeder Haushalt kommt nur an seine eigene Liste
     match /haushalt/{haus} {
-      allow get, create, update: if gehoertZu(haus);
-      match /artikel/{id} { allow read, write: if gehoertZu(haus); }
-      match /bilder/{id} { allow read, write: if gehoertZu(haus); }
+      // Ist die Verschluesselung einmal an, nimmt die Datenbank nichts Lesbares mehr an
+      function nochOffen() {
+        return !exists(/databases/$(database)/documents/haushalt/$(haus))
+          || get(/databases/$(database)/documents/haushalt/$(haus)).data.get('v', 0) != 1;
+      }
+      function verschluesselt(d) {
+        return d.keys().hasOnly(['v', 'c', 'ohneBild']) && d.v == 1 && d.c is string;
+      }
+      function hausVerschluesselt(d) {
+        return d.keys().hasOnly(['v', 'kennung', 'rest', 'laeden', 'abteilungen', 'vorrat']) && d.v == 1 && d.kennung is string
+          && d.get('laeden', '') is string && d.get('abteilungen', '') is string && d.get('vorrat', {}) is map;
+      }
+      function hausBleibtZu() {
+        return resource == null || resource.data.get('v', 0) != 1
+          || (request.resource.data.get('v', 0) == 1 && request.resource.data.kennung == resource.data.kennung);
+      }
+      allow get: if gehoertZu(haus);
+      allow create, update: if gehoertZu(haus) && hausBleibtZu()
+        && (request.resource.data.get('v', 0) != 1 || hausVerschluesselt(request.resource.data));
+      match /artikel/{id} {
+        allow read, delete: if gehoertZu(haus);
+        allow create, update: if gehoertZu(haus) && (verschluesselt(request.resource.data) || nochOffen());
+      }
+      match /bilder/{id} {
+        allow read, delete: if gehoertZu(haus);
+        allow create, update: if gehoertZu(haus) && (verschluesselt(request.resource.data) || nochOffen());
+      }
+      // Gilt einmal und hoechstens zwei Tage. Der Schluessel steht hier nie drin, nur in der verschickten Nachricht.
+      match /einladungen/{id} {
+        allow list: if gehoertZu(haus);
+        allow create: if gehoertZu(haus) && request.resource.data.keys().hasOnly(['bis'])
+          && request.resource.data.bis is timestamp && request.resource.data.bis <= request.time + duration.value(2, 'd');
+        allow delete: if gehoertZu(haus) || nimmtAn(haus, id);
+      }
+    }
+    function nimmtAn(haus, id) {
+      return request.auth != null
+        && getAfter(/databases/$(database)/documents/konten/$(request.auth.uid)).data.haushalt == haus
+        && getAfter(/databases/$(database)/documents/konten/$(request.auth.uid)).data.einladung == id;
     }
   }
 }

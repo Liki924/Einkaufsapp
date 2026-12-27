@@ -7,7 +7,8 @@ import * as Einkauf from './ansichten/einkauf.js';
 import { abtWahl, bildFeld, formular, fuss, mengeLabel, preisPh, wegFrage } from './ansichten/formular.js';
 import { verlauf } from './ansichten/verlauf.js';
 import * as Einst from './ansichten/einstellungen.js';
-import { login, nichtFrei } from './ansichten/login.js';
+import { login } from './ansichten/login.js';
+import * as Tresor from './ansichten/tresor.js';
 import * as Inventur from './ansichten/inventur.js';
 import { bildGross, esc, kopfzeile, seitenLeiste, vollFrage } from './ansichten/teile.js';
 import { bestand, gehtAus, vollBei } from './vorrat.js';
@@ -52,7 +53,7 @@ function zeige() {
   if (geraet.einkauf && artikel && !laeden.some(l => l.id === geraet.einkauf.laden)) { merke({ einkauf: null }); z.einkauf = null; }
   // Das andere Handy kann inzwischen das Letzte abgehakt haben
   if (z.einkauf?.schritt === 'klaeren' && artikel && !Einkauf.lage(z).fehlt.length) { merke({ einkauf: { ...z.einkauf, schritt: 'kasse' } }); z.einkauf = geraet.einkauf; }
-  const mussRein = speicher?.cloud && konto === null, gesperrt = konto?.haushalt === null, kauft = !mussRein && artikel && z.einkauf;
+  const mussRein = speicher?.cloud && konto === null, zeigtCode = !!geraet.codeOffen && konto?.tresor === 'offen', gesperrt = Tresor.gesperrt(konto) || zeigtCode, kauft = !mussRein && !gesperrt && artikel && z.einkauf;
   document.body.classList.toggle('einkauf', !!kauft);
   const drin = !mussRein && !gesperrt && artikel, zeigtInventur = drin && !kauft && seite === 'inventur';
   document.body.classList.toggle('mitnav', !!drin && !kauft);
@@ -67,10 +68,21 @@ function zeige() {
   $('leiste').innerHTML = kauft ? Einkauf.leiste(z) : drin ? seitenLeiste(z) : '';
   if (mussRein || gesperrt) {
     $('kopf').innerHTML = `<div class="in"><div class="top stand"><h1>${t('titel')}</h1></div></div>`;
-    if (gesperrt) $('haupt').innerHTML = nichtFrei(z);
-    else if (!$('f-login')) $('haupt').innerHTML = login(z);
+    // Nur neu zeichnen, wenn sich etwas geändert hat: Sonst ginge Eingetipptes verloren
+    const seite = [gesperrt, zeigtCode && notfall, konto?.hatPw, geraet.sprache].join();
+    if (gesperrt) {
+      if ($('haupt').dataset.seite === seite) return;
+      $('haupt').dataset.seite = seite;
+      if (!zeigtCode) $('haupt').innerHTML = Tresor.zuSeite(z);
+      else if (notfall) $('haupt').innerHTML = Tresor.codeSeite(t, notfall);
+      else { $('haupt').innerHTML = `<p class="still">${t('laedt')}</p>`; holeCode().then(zeige); }
+      return;
+    }
+    delete $('haupt').dataset.seite;
+    if (!$('f-login')) $('haupt').innerHTML = login(z);
     return;
   }
+  delete $('haupt').dataset.seite;
   $('kopf').innerHTML = kauft ? Einkauf.kopf(z) : zeigtInventur ? Inventur.kopf(z) : Liste.kopf(z);
   $('haupt').innerHTML = !artikel ? `<p class="still">${t('laedt')}</p>` : kauft ? Einkauf.einkauf(z) : zeigtInventur ? Inventur.inventur(z) : Liste.liste(z);
   setzeBilderEin();
@@ -480,6 +492,34 @@ async function meldeAn(e) {
   catch (x) { $('a-sagt').textContent = t(L.loginFehler(x.code)); }
 }
 
+// Schlüssel des Haushalts. notfall: der Notfall-Code, nur solange er zu sehen ist
+let notfall = null, einl = {};
+const holeCode = async () => { notfall = await speicher.notfallCode(); };
+const grund = x => x.schluessel ?? (x.code === 'permission-denied' ? 'fRegeln' : x.code === 'unavailable' ? 'loginNetz' : L.loginFehler(x.code));
+async function macheWeiter(e) {
+  e.preventDefault();
+  const form = e.target, knopf = form.querySelector('.main'), sagt = form.querySelector('.sagt'), name = knopf.textContent;
+  const text = $('x-text')?.value.trim(), passwort = $('x-pw')?.value;
+  if (knopf.disabled) return;
+  if ($('x-text') && !text) return $('x-text').focus();
+  if ($('x-pw') && !passwort) return $('x-pw').focus();
+  sagt.textContent = '';
+  knopf.disabled = true;
+  knopf.textContent = t('moment');
+  try {
+    await speicher.weiter({ passwort, text });
+    if (form.id === 'f-dicht') zu();
+  } catch (x) {
+    console.error(x);
+    if (form.isConnected) sagt.textContent = t(grund(x));
+  }
+  knopf.disabled = false;
+  knopf.textContent = name;
+}
+async function kopiere(text) {
+  try { await navigator.clipboard.writeText(text); meldeOben(t('kopiert')); } catch { meldeOben(t('teilNicht')); }
+}
+
 // Inventur. w: Ware, wie sie waren() liefert
 const merkeWare = (w, neu) => speicher.setzeVorrat(w.key, { name: w.name, abt: w.eintrag?.abt ?? null, weg: false, stand: w.stand, ts: w.ts, ...neu });
 const findeWare = key => waren().find(w => w.key === key);
@@ -745,7 +785,24 @@ const AKTION = {
     catch { sag(t('teilNicht')); }
   },
   abfrage() { $('s-ab').innerHTML = Einst.abfrage(t); },
-  abmelden() { zu(); speicher.abmelden(); },
+  abmelden() { zu(); merke({ codeOffen: false }); notfall = null; speicher.abmelden(); },
+  dichtseite() { geh(() => Tresor.dichtSeite(zustand())); },
+  async code() { await holeCode(); geh(() => Tresor.codeBlatt(t, notfall)); },
+  codekopie() { kopiere(notfall); },
+  codeda() { merke({ codeOffen: false }); notfall = null; zeige(); scrollTo(0, 0); },
+  async einladen() {
+    const diese = einl = {};
+    geh(() => Tresor.einladung(t, einl.text, einl.fehler));
+    const blattDazu = ebene();
+    try { diese.text = t('einlText', { x: location.origin + location.pathname, y: await speicher.einladen() }); }
+    catch (x) { console.error(x); diese.fehler = grund(x); }
+    if (ebene() === blattDazu) zeichne($('blatt').scrollTop);
+  },
+  async einlteilen() {
+    if (!navigator.share) return kopiere(einl.text);
+    try { await navigator.share({ text: einl.text }); } catch (e) { if (e.name !== 'AbortError') kopiere(einl.text); }
+  },
+  einlkopie() { kopiere(einl.text); },
   async pwneu() {
     const mail = $('a-mail').value.trim();
     if (!mail) { $('a-sagt').textContent = t('pwErst'); return $('a-mail').focus(); }
@@ -759,7 +816,7 @@ const AKTION = {
 };
 
 document.addEventListener('click', e => { const b = e.target.closest('[data-a]'); if (b) AKTION[b.dataset.a](b.dataset); });
-document.addEventListener('submit', e => ({ 'f-artikel': trageEin, 'f-spontan': spontanRein, 'f-ware': speichereWare, 'f-regal': regalpreis, 'f-laden': neuerLaden, 'f-abteilung': abteilungDazu, 'f-abtname': abteilungNennen, 'f-login': meldeAn })[e.target.id]?.(e));
+document.addEventListener('submit', e => ({ 'f-artikel': trageEin, 'f-spontan': spontanRein, 'f-ware': speichereWare, 'f-regal': regalpreis, 'f-laden': neuerLaden, 'f-abteilung': abteilungDazu, 'f-abtname': abteilungNennen, 'f-login': meldeAn, 'f-tresor': macheWeiter, 'f-dicht': macheWeiter })[e.target.id]?.(e));
 document.addEventListener('input', e => {
   if (e.target.id === 'f-name') { schlageVor(); if (e.target.form.querySelector('.warn')) zeigeFuss(); }
   if (e.target.id === 's-name') merke({ name: e.target.value.trim() });
@@ -781,10 +838,12 @@ wach();
 oeffne({
   daten(d) { artikel = d.artikel; laeden = d.laeden ?? L.START_LAEDEN; abteilungen = L.jeLaden(d.abteilungen ?? [], laeden); vorrat = d.vorrat ?? {}; fehler = ''; zeige(); raeumeBilder(); },
   konto(k) {
-    if (!k || k.haushalt !== konto?.haushalt) { artikel = null; fehler = ''; if (dlg.open) schluss(); }
+    if (!k || k.haushalt !== konto?.haushalt || (Tresor.gesperrt(k) && artikel)) { artikel = null; fehler = ''; if (dlg.open) schluss(); }
     konto = k; zeige();
   },
-  fehler(k) { fehler = k; zeige(); }
+  fehler(k) { fehler = k; zeige(); },
+  // Gerade eingerichtet: Der Notfall-Code bleibt stehen, bis jemand bestätigt, dass er gespeichert ist
+  codeOffen() { merke({ codeOffen: true }); }
 }).then(s => { speicher = s; zeige(); raeumeBilder(); }, e => { console.error(e); fehler = 'fLaden'; zeige(); });
 
 navigator.storage?.persist?.().catch(() => {});
