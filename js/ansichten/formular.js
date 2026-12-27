@@ -1,4 +1,4 @@
-import { ARTEN, brauchtApp, hatPreisrabatt, reihenfolge, zeigeEuro, zeigeZahl } from '../logik.js';
+import { ARTEN, brauchtApp, hatPreisrabatt, leseEuro, leseProzent, reihenfolge, zeigeEuro, zeigeZahl } from '../logik.js';
 import { esc, kopfzeile } from './teile.js';
 
 export function abtWahl(z, f) {
@@ -15,27 +15,41 @@ export const mengeLabel = (t, kg) => t(kg ? 'mengeKg' : 'menge');
 export const fuss = (t, neu) => `<p class="sagt" id="f-sagt" role="status"></p><div class="unten"><button class="main">${t(neu ? 'eintragen' : 'speichern')}</button>
   <button type="button" class="main sec" data-a="${neu ? 'fertig' : 'weg'}">${t(neu ? 'fertig' : 'loeschen')}</button></div>`;
 
+// Was in den zugeklappten Zeilen steht. „–“ heißt: nichts eingestellt
+export function werte(z, f) {
+  const { t } = z, laden = z.laeden.find(l => l.id === f.laden) ?? { id: 'allgemein', name: t('allgemein') };
+  const prozent = hatPreisrabatt(f.art) && f.wie === 'prozent' && leseProzent(String(f.prozent)), ab = brauchtApp(f.art) && leseEuro(f.ab);
+  return {
+    rabatt: f.art === 'normal' || f.laden === 'allgemein' ? t('keiner') : [t(f.art), prozent && `${zeigeZahl(prozent)} %`, ab && t('ab', { x: zeigeEuro(ab) })].filter(Boolean).join(', '),
+    abteilung: reihenfolge(laden, z.abteilungen).includes(f.abt) ? z.abt(f.abt, laden.id) : '–',
+    notiz: f.notiz.trim() || '–', foto: f.bildNeu || f.bild ? t('dabei') : '–', wo: laden.name, wann: t(f.wann)
+  };
+}
+
 // f: Entwurf des Artikels. Mit f.id wird geändert, ohne wird neu eingetragen.
 export function formular(z, f) {
   const { t } = z, laden = z.laeden.find(l => l.id === f.laden), neu = !f.id, kg = f.einheit === 'kg';
   const knoepfe = (feld, werte) => werte.map(([w, name]) => `<button type="button" data-a="setz" data-feld="${feld}" data-id="${esc(w)}" aria-pressed="${f[feld] === w}">${esc(name)}</button>`).join('');
-  const wahl = (feld, werte, klasse = '') => `<div class="wahl ${klasse}" role="group" aria-labelledby="l-${feld}">${knoepfe(feld, werte)}</div>`;
+  const wahl = (feld, werte, klasse = '', name = feld) => `<div class="wahl ${klasse}" role="group" aria-labelledby="l-${name}">${knoepfe(feld, werte)}</div>`;
   const lab = (feld, k) => `<p class="lab" id="l-${feld}">${t(k)}</p>`;
+  const stand = werte(z, f), klapp = (id, name, inhalt, mehr = '') => `<details class="kl" id="k-${id}" ${mehr}><summary><span id="l-${id}">${t(name)}</span><span class="wert" id="w-${id}">${esc(stand[id])}</span><i class="pf"></i></summary><div class="kl-in">${inhalt}</div></details>`;
   const titel = neu ? (laden ? t('bei', { x: laden.name }) : t('allgemein')) : t('aendern');
   return `<form id="f-artikel" novalidate>${kopfzeile(t, titel)}
   <label for="f-name">${t('name')}</label><input id="f-name" maxlength="80" autocomplete="off" enterkeyhint="done" placeholder="${esc(t('namePh'))}" value="${esc(f.name)}">
   <div class="zwei"><div><p class="lab" id="l-menge">${mengeLabel(t, kg)}</p><div class="men"><button type="button" data-a="menge" data-id="-1" aria-label="${t('weniger')}">−</button><output id="f-menge">${zeigeZahl(f.menge)}</output><button type="button" data-a="menge" data-id="1" aria-label="${t('mehr')}">+</button></div></div>
   <div><div class="pk"><label for="f-preis">${t('preis')}</label><div class="sr" role="group" aria-label="${t('einheit')}">${knoepfe('einheit', [['stk', t('stueck')], ['kg', 'kg']])}</div></div><input id="f-preis" inputmode="decimal" maxlength="10" autocomplete="off" placeholder="${esc(preisPh(t, f.zuletzt))}" value="${esc(f.preis)}"></div></div>
-  <div id="f-rabatt" ${f.laden === 'allgemein' ? 'hidden' : ''}>${lab('art', 'art')}${wahl('art', ARTEN.map(a => [a, t(a)]), 'zwei')}
+  <label class="jede"><span>${t('jede')}<small>${t('jedeHilf')}</small></span><input type="checkbox" role="switch" id="f-jede" ${f.jede ? 'checked' : ''}></label>
+  <div class="kls">
+  ${neu ? '' : `${klapp('wo', 'laden', wahl('laden', [['allgemein', t('allgemein')], ...z.laeden.map(l => [l.id, l.name])], '', 'wo'))}${klapp('wann', 'wannK', wahl('wann', ['diese', 'naechste'].map(w => [w, t(w)]), 'gleich'))}`}
+  ${klapp('abteilung', 'abt', `<div class="wahl" id="f-abt" role="group" aria-labelledby="l-abteilung">${abtWahl(z, f)}</div>`)}
+  ${klapp('rabatt', 'rabatt', `${wahl('art', ARTEN.map(a => [a, t(a)]), 'zwei', 'rabatt')}
   <div id="f-wieviel" ${hatPreisrabatt(f.art) ? '' : 'hidden'}>${lab('wie', 'wieF')}${wahl('wie', [['preis', t('wiePreis')], ['prozent', t('wieProzent')]], 'gleich')}
   <div class="zwei" id="f-prozente" ${f.wie === 'prozent' ? '' : 'hidden'}><div class="pz"><label for="f-prozent">${t('prozentF')}</label><input id="f-prozent" inputmode="decimal" maxlength="5" autocomplete="off" value="${esc(f.prozent)}"></div><div class="zahlst"><p class="lab">${t('duZahlst')}</p><output id="f-zahlst" for="f-preis f-prozent">–</output></div></div></div>
   <div id="f-coupon" ${brauchtApp(f.art) ? '' : 'hidden'}>${lab('aktiv', 'aktivF')}${wahl('aktiv', [['ja', t('aktivJa')], ['nein', t('aktivNein')]], 'gleich')}
-  <label for="f-ab">${t('abF')}</label><input id="f-ab" inputmode="decimal" maxlength="10" autocomplete="off" placeholder="${esc(t('abPh'))}" value="${esc(f.ab)}"></div></div>
-  <label for="f-notiz">${t('notiz')}</label><input id="f-notiz" maxlength="60" autocomplete="off" placeholder="${esc(t('notizPh'))}" value="${esc(f.notiz)}">
-  <label class="jede"><span>${t('jede')}<small>${t('jedeHilf')}</small></span><input type="checkbox" role="switch" id="f-jede" ${f.jede ? 'checked' : ''}></label>
-  ${lab('abt', 'abt')}<div class="wahl" id="f-abt" role="group" aria-labelledby="l-abt">${abtWahl(z, f)}</div>
-  ${neu ? '' : `${lab('laden', 'wo')}${wahl('laden', [['allgemein', t('allgemein')], ...z.laeden.map(l => [l.id, l.name])])}${lab('wann', 'wann')}${wahl('wann', ['diese', 'naechste'].map(w => [w, t(w)]), 'gleich')}`}
-  <p class="lab">${t('bildF')}</p><div id="f-bild">${bildFeld(z, f)}</div>
+  <label for="f-ab">${t('abF')}</label><input id="f-ab" inputmode="decimal" maxlength="10" autocomplete="off" placeholder="${esc(t('abPh'))}" value="${esc(f.ab)}"></div>`, f.laden === 'allgemein' ? 'hidden' : '')}
+  ${klapp('notiz', 'notiz', `<input id="f-notiz" aria-labelledby="l-notiz" maxlength="60" autocomplete="off" placeholder="${esc(t('notizPh'))}" value="${esc(f.notiz)}">`)}
+  ${klapp('foto', 'foto', `<p class="hilf">${t('fotoHilf')}</p><div id="f-bild">${bildFeld(z, f)}</div>`)}
+  </div>
   <div class="fest">${fuss(t, neu)}</div></form>`;
 }
 

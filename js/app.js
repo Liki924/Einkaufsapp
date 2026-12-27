@@ -4,7 +4,7 @@ import { uebersetze } from './sprachen/uebersetzer.js';
 import { oeffne } from './daten/speicher.js';
 import * as Liste from './ansichten/liste.js';
 import * as Einkauf from './ansichten/einkauf.js';
-import { abtWahl, bildFeld, formular, fuss, mengeLabel, preisPh, wegFrage } from './ansichten/formular.js';
+import { abtWahl, bildFeld, formular, fuss, mengeLabel, preisPh, wegFrage, werte } from './ansichten/formular.js';
 import { verlauf } from './ansichten/verlauf.js';
 import * as Einst from './ansichten/einstellungen.js';
 import { login } from './ansichten/login.js';
@@ -133,7 +133,7 @@ async function waehleBild(datei) {
   if (daten) f.bildNeu = daten;
   zeigeBildFeld();
 }
-const zeigeBildFeld = () => { $('f-bild').innerHTML = bildFeld(zustand(), entwurf); setzeBilderEin(); };
+const zeigeBildFeld = () => { $('f-bild').innerHTML = bildFeld(zustand(), entwurf); setzeBilderEin(); zeigeWerte(); };
 
 function sag(text, zurueck, dauer = 6000) {
   clearTimeout(uhr);
@@ -368,10 +368,36 @@ const zeigeZahlst = () => { $('f-zahlst').textContent = zahlst($('f-preis').valu
 // Welche Rabattfelder zur Auswahl gehören
 function zeigeRabattFelder() {
   const f = entwurf;
-  $('f-rabatt').hidden = f.laden === 'allgemein';
+  $('k-rabatt').hidden = f.laden === 'allgemein';
   $('f-wieviel').hidden = !L.hatPreisrabatt(f.art);
   $('f-prozente').hidden = f.wie !== 'prozent';
   $('f-coupon').hidden = !L.brauchtApp(f.art);
+}
+
+// Klappbare Zeilen im Artikel-Formular. Das Fenster zu einer Ware hat keine, dort passiert nichts.
+function zeigeWerte() {
+  if (!$('f-artikel')) return;
+  const w = werte(zustand(), { ...entwurf, notiz: $('f-notiz').value, prozent: $('f-prozent').value, ab: $('f-ab').value });
+  for (const id in w) if ($('w-' + id)) $('w-' + id).textContent = w[id];
+}
+function klappe(id, auf) {
+  const k = $('k-' + id);
+  if (!k) return;
+  if (!auf && k.contains(document.activeElement)) k.querySelector('summary').focus({ preventScroll: true });
+  k.open = auf;
+}
+const zeigeGanz = id => requestAnimationFrame(() => $('k-' + id)?.scrollIntoView({ block: 'nearest' }));
+// Eine unbekannte Ware braucht eine Abteilung. Erst nach einer Pause beim Tippen, sonst zappelt es bei jedem Buchstaben.
+let abtUhr;
+function klappeAbteilung() {
+  const f = entwurf;
+  clearTimeout(abtUhr);
+  if (f.abt || !$('f-name').value.trim()) { if (f.vonSelbst) klappe('abteilung', f.vonSelbst = false); return; }
+  abtUhr = setTimeout(() => {
+    if (entwurf !== f || f.abt || !$('k-abteilung') || $('k-abteilung').open) return;
+    f.vonSelbst = true;
+    klappe('abteilung', true);
+  }, 700);
 }
 
 // Etwas ist zuhause voll: erst fragen. weiter: was bei „Trotzdem eintragen“ passiert, lass: bei „Doch nicht“
@@ -387,6 +413,8 @@ function schlageVor() {
   if (f.selbst) return;
   f.abt = L.gemerkteAbt($('f-name').value, f.laden, artikel, reiheIn(f.laden));
   druecke('abt', f.abt);
+  zeigeWerte();
+  klappeAbteilung();
 }
 
 function trageEin(e, sicher = false) {
@@ -399,11 +427,11 @@ function trageEin(e, sicher = false) {
   const doppelt = L.artikelDerWoche(artikel, f.wann, jetzt).some(a => !a.done && a.id !== f.id && L.ladenVon(a, laeden) === f.laden && a.name.toLowerCase() === name.toLowerCase());
   if (doppelt) return melde('doppelt', true);
   const ab = L.brauchtApp(art) ? L.leseEuro($('f-ab').value) : null;
-  if (ab === undefined) { melde('fEuro', true); return $('f-ab').focus(); }
+  if (ab === undefined) { melde('fEuro', true); klappe('rabatt', true); return $('f-ab').focus(); }
   const preis = L.leseEuro($('f-preis').value);
   if (preis === undefined) { melde('fPreis', true); return $('f-preis').focus(); }
   const prozent = L.hatPreisrabatt(art) && f.wie === 'prozent' ? L.leseProzent($('f-prozent').value) ?? undefined : null;
-  if (prozent === undefined) { melde('fProzent', true); return $('f-prozent').focus(); }
+  if (prozent === undefined) { melde('fProzent', true); klappe('rabatt', true); return $('f-prozent').focus(); }
   if (f.bildLaeuft) return melde('bildLaedt', false);
   const voll = !f.id && !sicher && vollBei(waren(), name);
   if (voll) {
@@ -432,7 +460,8 @@ const zeigeFuss = () => { $('blatt').querySelector('.fest').innerHTML = fuss(t, 
 // Für die nächste Ware ist alles wieder leer
 function leereFormular() {
   const f = entwurf;
-  Object.assign(f, { abt: null, selbst: false, einheitSelbst: false, art: 'normal', wie: 'preis', aktiv: 'nein', menge: 1, bild: null, bildNeu: null });
+  clearTimeout(abtUhr);
+  Object.assign(f, { vonSelbst: false, abt: null, selbst: false, einheitSelbst: false, art: 'normal', wie: 'preis', aktiv: 'nein', menge: 1, bild: null, bildNeu: null });
   for (const feld of ['abt', 'art', 'wie', 'aktiv']) druecke(feld, f[feld]);
   setzeEinheit('stk');
   setzeMenge(1);
@@ -441,6 +470,8 @@ function leereFormular() {
   for (const id of ['f-name', 'f-preis', 'f-notiz', 'f-ab', 'f-prozent']) $(id).value = '';
   zeigeZahlst();
   $('f-jede').checked = false;
+  for (const k of $('blatt').querySelectorAll('.kl')) k.open = false;
+  zeigeWerte();
   $('f-preis').placeholder = t('preisPh');
   $('f-sagt').textContent = '';
   $('f-name').focus();
@@ -659,7 +690,12 @@ const AKTION = {
     if (d.feld === 'einheit') { entwurf.einheitSelbst = true; setzeEinheit(d.id); zeigeLetztenPreis(); }
     if (['art', 'wie', 'laden'].includes(d.feld)) zeigeRabattFelder();
     if (d.feld === 'wie' && d.id === 'prozent') { zeigeZahlst(); $('f-prozent').focus(); }
-    if (d.feld === 'laden') { zeigeLetztenPreis(); $('f-abt').innerHTML = abtWahl(zustand(), entwurf); }
+    if (d.feld === 'laden') { zeigeLetztenPreis(); $('f-abt').innerHTML = abtWahl(zustand(), entwurf); if (!reiheIn(d.id).includes(entwurf.abt)) klappe('abteilung', true); }
+    // Hier ist man mit einem Tipp fertig. Beim Rabatt kommt danach noch etwas.
+    const fertig = { abt: 'abteilung', laden: 'wo', wann: 'wann' }[d.feld] ?? (d.feld === 'art' && d.id === 'normal' && 'rabatt');
+    if (fertig) klappe(fertig, false);
+    else if (d.feld === 'art') zeigeGanz('rabatt');
+    zeigeWerte();
   },
   abtneu() {
     $('f-abt').querySelector('.leer').outerHTML = `<div class="bwf voll"><input id="f-neu" maxlength="40" autocomplete="off" aria-label="${t('abtName')}" placeholder="${esc(t('abtPh'))}"><button type="button" class="main" data-a="abtsetz">${t('eintragen')}</button></div>`;
@@ -672,6 +708,8 @@ const AKTION = {
     entwurf.abt = da ?? neueAbteilung(name, nur);
     entwurf.selbst = true;
     $('f-abt').innerHTML = abtWahl(zustand(), entwurf);
+    klappe('abteilung', false);
+    zeigeWerte();
     $('f-abt').querySelector('[aria-pressed="true"]').focus();
   },
   menge(d) { const um = entwurf.einheit === 'kg' ? 0.25 : 1; setzeMenge(Math.max(um, Math.min(99, entwurf.menge + um * Number(d.id)))); },
@@ -816,6 +854,14 @@ const AKTION = {
 };
 
 document.addEventListener('click', e => { const b = e.target.closest('[data-a]'); if (b) AKTION[b.dataset.a](b.dataset); });
+document.addEventListener('click', e => {
+  const k = e.target.closest('.kl>summary')?.parentElement, feld = k?.id === 'k-notiz' && $('f-notiz');
+  if (!k || k.open) return;
+  if (k.id === 'k-abteilung') entwurf.vonSelbst = false;
+  // Bei der Notiz gleich lostippen können. Das iPhone öffnet die Tastatur nur, wenn das Feld noch im Tipp den Fokus bekommt.
+  if (feld) { e.preventDefault(); k.open = true; feld.focus(); }
+  zeigeGanz(k.id.slice(2));
+});
 document.addEventListener('submit', e => ({ 'f-artikel': trageEin, 'f-spontan': spontanRein, 'f-ware': speichereWare, 'f-regal': regalpreis, 'f-laden': neuerLaden, 'f-abteilung': abteilungDazu, 'f-abtname': abteilungNennen, 'f-login': meldeAn, 'f-tresor': macheWeiter, 'f-dicht': macheWeiter })[e.target.id]?.(e));
 document.addEventListener('input', e => {
   if (e.target.id === 'f-name') { schlageVor(); if (e.target.form.querySelector('.warn')) zeigeFuss(); }
@@ -823,6 +869,7 @@ document.addEventListener('input', e => {
   const teil = { 'l-name': 'name', 'l-app': 'app' }[e.target.id];
   if (teil) { ebene().neu[teil] = e.target.value; danach = null; $('e-sagt').textContent = ''; zeigeLeiste(); }
   if (e.target.id === 'f-preis' || e.target.id === 'f-prozent') zeigeZahlst();
+  if (['f-notiz', 'f-prozent', 'f-ab'].includes(e.target.id)) zeigeWerte();
   if (e.target.id === 'r-preis') $('r-zahlst').textContent = zahlst(e.target.value, e.target.dataset.prozent);
   if (e.target.id === 'v-name' && !entwurf.selbst) { entwurf.abt = L.gemerkteAbt(e.target.value, null, artikel, reiheIn('allgemein')); druecke('abt', entwurf.abt); }
   const m = e.target.closest('form')?.querySelector('.sagt'); if (m) { m.textContent = ''; } });
