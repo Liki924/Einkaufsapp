@@ -2,6 +2,26 @@
 
 Newest entry first. Updates before this file existed are only in the commit history.
 
+## Version `einkaufsliste-20` – 2026-12-28
+
+**Goal:** For an unknown item the department section opens by itself 0.7 seconds after typing. It pushed everything below it away by about 500 pixels, so a tap on a discount button could hit a department instead.
+
+**Changed:**
+- The department section still opens by itself, but a section that is already open further down stays where it is
+
+**Files:** `js/app.js`, `sw.js`
+
+**Data:** Unchanged.
+
+**Tested:**
+- Reproduced in `einkaufsliste-15` and `einkaufsliste-19`, gone in this version: discount and note, two phone widths, both languages, with and without animations
+- `npm test` with the Firestore emulator: 86 passed, 0 failed, 0 skipped; all browser tests pass
+- Update from `einkaufsliste-15` and back with made-up data: data unchanged
+
+**Open:** Not tested on a real iPhone.
+
+**Roll back to:** `einkaufsliste-19` (commit `f4c4897`)
+
 ## Version `einkaufsliste-19` – 2026-12-28
 
 **Goal:** Stores hand out coupons for the whole purchase ("5 € off from 40 €"). They could not be entered, and nobody could see how much was missing to reach the minimum.

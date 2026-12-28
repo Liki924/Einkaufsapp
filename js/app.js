@@ -443,7 +443,14 @@ function klappeAbteilung() {
   abtUhr = setTimeout(() => {
     if (entwurf !== f || f.abt || !$('k-abteilung') || $('k-abteilung').open) return;
     f.vonSelbst = true;
+    // Ist weiter unten schon etwas offen, bleibt es unter dem Finger stehen
+    const b = $('blatt'), offen = b.querySelector('.kl[open]'), oben = () => offen.getBoundingClientRect().top, vorher = offen && oben();
     klappe('abteilung', true);
+    if (!offen) return;
+    // Reicht das Scrollen nicht, war vorher unten Luft. Die bleibt dann stehen.
+    const fehlt = oben() - vorher, rest = fehlt - (b.scrollHeight - b.clientHeight - b.scrollTop);
+    if (rest > 0) b.querySelector('.kls').style.paddingBottom = `${Math.ceil(rest)}px`;
+    b.scrollTop += fehlt;
   }, 700);
 }
 
@@ -530,6 +537,7 @@ function leereFormular() {
   clearTimeout(abtUhr);
   Object.assign(f, { vonSelbst: false, abt: null, selbst: false, einheitSelbst: false, art: 'normal', rette: false, wie: 'preis', aktiv: 'nein', menge: 1, abMenge: 1, bild: null, bildNeu: null });
   for (const feld of ['abt', 'art', 'wie', 'aktiv']) druecke(feld, f[feld]);
+  $('blatt').querySelector('.kls').style.paddingBottom = '';
   setzeEinheit('stk');
   setzeMenge(1);
   zeigeRabattFelder();
