@@ -2,7 +2,7 @@
 export default {
   titel: 'Einkaufsliste+', einst: 'Cilësimet', diese: 'Qet javë', naechste: 'Javën tjetër', allgemein: 'T’përgjithshme',
   start: 'Nise blerjen', leer: 'zbrazt', erledigt: 'T’kryme', plus: 'Shto te {x}', plusA: 'Shto te t’përgjithshmet', neuLaden: 'Shto market',
-  bei: 'Te {x}', name: 'Çka?', namePh: 'p.sh. vezë, 12 copë', abt: 'Reparti', menge: 'Sa copë', weniger: 'Ma pak', mehr: 'Ma shumë', preis: 'Çmimi', einheit: 'Çmimi për copë a për kg', stueck: 'Copë', mengeKg: 'Sa kg', statt: '{x} n’vend t’{y}', je: 'copa {x}', zuletzt: 'herët {x}', preisPh: 'n’€', fPreis: 'Te çmimi shkruje veç shumën, p.sh. 1,99.', notiz: 'Shënim', notizPh: 'p.sh. 2 për 3 €',
+  bei: 'Te {x}', name: 'Çka?', namePh: 'p.sh. vezë, 10 copë', abt: 'Reparti', menge: 'Sa copë', weniger: 'Ma pak', mehr: 'Ma shumë', preis: 'Çmimi', einheit: 'Çmimi për copë a për kg', stueck: 'Copë', mengeKg: 'Sa kg', statt: '{x} n’vend t’{y}', je: 'copa {x}', zuletzt: 'herët {x}', preisPh: 'n’€', fPreis: 'Te çmimi shkruje veç shumën, p.sh. 1,99.', notiz: 'Shënim', notizPh: 'p.sh. 2 për 3 €',
   normal: 'Pa zbritje', coupon: 'Kupon', angebot: 'Aksion', alt: 'nashta ka skadu', eintragen: 'Shto', fertig: 'Kryva', hinzugefuegt: '{n} {x} u shtu!', doppelt: '{x} osht n’listë qysh ma herët.', fehltName: 'Shkruj çka t’duhet.',
   aendern: 'Ndrroje', speichern: 'Ruje', loeschen: 'Fshije', geloescht: '{x} u fshi', undo: 'Ktheje mrapa', von: 'prej {x}', schliessen: 'Mshele',
   woBist: 'Ku je tu ble?', sachen: '{n} sene', sache1: '1 sen', wagen: 'N’kolicë',

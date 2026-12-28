@@ -2,6 +2,25 @@
 
 Newest entry first. Updates before this file existed are only in the commit history.
 
+## Version `einkaufsliste-17` – 2026-12-28
+
+**Goal:** The example in the name field should match what is on the shelf: eggs come in packs of 10, not 12.
+
+**Changed:**
+- Grey example text when adding an item now says 10 instead of 12, in German and Albanian
+
+**Files:** `js/sprachen/de.js`, `js/sprachen/sq.js`, `sw.js`
+
+**Data:** Unchanged.
+
+**Tested:**
+- `npm test`: 66 passed, 0 failed, 11 skipped (`firestore.rules`, not changed)
+- Text checked in Chromium at phone width in both languages; all browser tests that run without the emulator pass
+
+**Open:** Nothing.
+
+**Roll back to:** `einkaufsliste-16` (commit `20b349d`)
+
 ## Version `einkaufsliste-16` – 2026-12-28
 
 **Goal:** Aldi has no app coupons and its leaflet shows prices, not percentages, so those choices only got in the way there. Items reduced shortly before their best-before date ("Rette mich") can now be entered while shopping.

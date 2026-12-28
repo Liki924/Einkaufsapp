@@ -2,7 +2,7 @@
 export default {
   titel: 'Einkaufsliste+', einst: 'Einstellungen', diese: 'Diese Woche', naechste: 'Nächste Woche', allgemein: 'Allgemein',
   start: 'Einkauf starten', leer: 'leer', erledigt: 'Erledigt', plus: 'Bei {x} eintragen', plusA: 'Allgemein eintragen', neuLaden: 'Laden hinzufügen',
-  bei: 'Bei {x}', name: 'Was?', namePh: 'z. B. Eier 12 Pack', abt: 'Abteilung', menge: 'Menge', weniger: 'Weniger', mehr: 'Mehr', preis: 'Preis', einheit: 'Preis pro Stück oder kg', stueck: 'Stück', mengeKg: 'Menge in kg', statt: '{x} statt {y}', je: 'je {x}', zuletzt: 'zuletzt {x}', preisPh: 'in €', fPreis: 'Schreib beim Preis nur einen Betrag, zum Beispiel 1,99.', notiz: 'Notiz', notizPh: 'z. B. 2 für 3 €',
+  bei: 'Bei {x}', name: 'Was?', namePh: 'z. B. Eier 10 Pack', abt: 'Abteilung', menge: 'Menge', weniger: 'Weniger', mehr: 'Mehr', preis: 'Preis', einheit: 'Preis pro Stück oder kg', stueck: 'Stück', mengeKg: 'Menge in kg', statt: '{x} statt {y}', je: 'je {x}', zuletzt: 'zuletzt {x}', preisPh: 'in €', fPreis: 'Schreib beim Preis nur einen Betrag, zum Beispiel 1,99.', notiz: 'Notiz', notizPh: 'z. B. 2 für 3 €',
   normal: 'Kein Rabatt', coupon: 'Coupon', angebot: 'Angebot', alt: 'vielleicht abgelaufen', eintragen: 'Eintragen', fertig: 'Fertig', hinzugefuegt: '{n} {x} hinzugefügt!', doppelt: '{x} steht hier schon auf der Liste.', fehltName: 'Schreib kurz rein, was du brauchst.',
   aendern: 'Artikel ändern', speichern: 'Speichern', loeschen: 'Löschen', geloescht: '{x} gelöscht', undo: 'Rückgängig', von: 'von {x}', schliessen: 'Schließen',
   woBist: 'Wo kaufst du ein?', sachen: '{n} Sachen', sache1: '1 Sache', wagen: 'Im Wagen', 
