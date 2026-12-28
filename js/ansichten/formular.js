@@ -22,7 +22,7 @@ export function werte(z, f) {
   const { t } = z, laden = z.laeden.find(l => l.id === f.laden) ?? { id: 'allgemein', name: t('allgemein') };
   const prozent = hatPreisrabatt(f.art) && f.wie === 'prozent' && leseProzent(String(f.prozent)), ab = brauchtApp(f.art) && leseEuro(f.ab);
   return {
-    rabatt: f.art === 'normal' || f.laden === 'allgemein' ? t('keiner') : [t(f.rette ? 'rette' : f.art), prozent && `${zeigeZahl(prozent)} %`, ab && t('ab', { x: zeigeEuro(ab) })].filter(Boolean).join(', '),
+    rabatt: f.art === 'normal' || f.laden === 'allgemein' ? t('keiner') : [t(f.rette ? 'rette' : f.art), [prozent && `${zeigeZahl(prozent)} %`, rabattWahl(f).abMenge && f.abMenge > 1 && t('abStueck', { n: f.abMenge })].filter(Boolean).join(' '), ab && t('ab', { x: zeigeEuro(ab) })].filter(Boolean).join(', '),
     abteilung: reihenfolge(laden, z.abteilungen).includes(f.abt) ? z.abt(f.abt, laden.id) : '–',
     notiz: f.notiz.trim() || '–', foto: f.bildNeu || f.bild ? t('dabei') : '–', wo: laden.name, wann: t(f.wann)
   };
@@ -48,6 +48,8 @@ export function formular(z, f) {
   ${da.rette ? `<button type="button" class="rette" data-a="rette" aria-pressed="${!!f.rette}"><b>${t('rette')}</b> ${t('retteHilf')}</button>` : ''}
   <div id="f-wieviel" ${da.wie ? '' : 'hidden'}>${lab('wie', 'wieF')}${wahl('wie', [['preis', t('wiePreis')], ['prozent', t('wieProzent')]], 'gleich')}</div>
   <div class="zwei" id="f-prozente" ${da.prozent ? '' : 'hidden'}><div class="pz"><label for="f-prozent">${t('prozentF')}</label><input id="f-prozent" inputmode="decimal" maxlength="5" autocomplete="off" value="${esc(f.prozent)}"></div><div class="zahlst"><p class="lab">${t('duZahlst')}</p><output id="f-zahlst" for="f-preis f-prozent">–</output></div></div>
+  <div id="f-abmenge" ${da.abMenge ? '' : 'hidden'}><div class="abm" role="group" aria-labelledby="l-abmenge"><p class="lab" id="l-abmenge">${t('abMengeF')}</p><div class="men"><button type="button" data-a="abmenge" data-id="-1" aria-label="${t('weniger')}">−</button><output id="f-abzahl">${f.abMenge}</output><button type="button" data-a="abmenge" data-id="1" aria-label="${t('mehr')}">+</button></div></div>
+  <p class="hilf" id="f-abhilf" role="status" ${f.abMenge > f.menge ? '' : 'hidden'}>${t('abMengeFehlt', { n: zeigeZahl(f.menge) })}</p></div>
   <div id="f-coupon" ${da.coupon ? '' : 'hidden'}>${lab('aktiv', 'aktivF')}${wahl('aktiv', [['ja', t('aktivJa')], ['nein', t('aktivNein')]], 'gleich')}
   <label for="f-ab">${t('abF')}</label><input id="f-ab" inputmode="decimal" maxlength="10" autocomplete="off" placeholder="${esc(t('abPh'))}" value="${esc(f.ab)}"></div>`, f.laden === 'allgemein' ? 'hidden' : '')}
   ${f.sofort ? '' : `${klapp('notiz', 'notiz', `<input id="f-notiz" aria-labelledby="l-notiz" maxlength="60" autocomplete="off" placeholder="${esc(t('notizPh'))}" value="${esc(f.notiz)}">`)}

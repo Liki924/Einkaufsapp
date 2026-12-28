@@ -29,6 +29,7 @@ export default {
   appF: 'App für Coupons', appHilf: 'Diese App wird an der Kasse vorgezeigt.', appVon: '{x}-App', ersAktivieren: 'Erst noch in {x} aktivieren:', istAktiv: 'Ist aktiviert', zeigApp: '{x} vorzeigen', zeigAppK: 'Öffne die App, bevor du bezahlst.', damitGilt: 'Damit gelten:', giltAb: 'Gilt nur {x} Einkauf',
   spontan: 'Spontan', spontanPh: 'z. B. Schokolade', spontanJa: 'Liegt im Wagen', spontanNein: 'Noch holen', aufListeM: '{x} steht auf der Liste',
   reiheHilf: 'Halt den Griff rechts fest und zieh. So, wie du durch den Laden läufst.', ladenHilf: 'Tipp auf einen Laden, um seine Abteilungen zu ordnen.', zieh: '{x} verschieben',
+  abMengeF: 'Gilt ab wie viel Stück?', abMengeFehlt: 'Bei Menge {n} gilt der Rabatt noch nicht.', abStueck: 'ab {n} Stück', abStueckJe: 'ab {n} Stück je {x}', mitStueck: 'mit {n} Stück je {x}',
   rette: 'Rette mich', retteHilf: '(kurz vor MHD)',
   rabatt: 'Rabatt', keiner: 'keiner', laden: 'Laden', wannK: 'Woche', foto: 'Foto', dabei: 'dabei', fotoHilf: 'Wird nach der Woche gelöscht.',
   bildDazu: 'Foto oder Screenshot wählen', bildAnders: 'Anderes Bild', bildWeg: 'Entfernen', bildZeig: '{x}: Bild groß zeigen', bildLaedt: 'Bild wird vorbereitet …', fBild: 'Das Bild lässt sich nicht öffnen. Nimm ein anderes.',

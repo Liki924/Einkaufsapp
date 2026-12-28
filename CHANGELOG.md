@@ -2,6 +2,30 @@
 
 Newest entry first. Updates before this file existed are only in the commit history.
 
+## Version `einkaufsliste-18` – 2026-12-28
+
+**Goal:** Offers like "33 % off each if you buy 2" could not be entered. The app showed the lower price even for a single piece.
+
+**Changed:**
+- Discount: new line "from how many pieces?" for offers and coupons, starting at 1, which changes nothing
+- With enough pieces the discount counts for all of them. With too few, the normal price counts and the list shows a grey "from 2 pieces −33 %" with the price you would get
+- At Aldi it works with the leaflet price. If the price of a single piece is unknown, the estimate uses the last one paid or says that a price is missing
+- A coupon with too few pieces is not shown at the checkout
+- Not offered for goods by weight or for "Rette mich"
+
+**Files:** `js/logik.js`, `js/app.js`, `js/ansichten/formular.js`, `js/ansichten/einkauf.js`, `js/ansichten/teile.js`, `js/ansichten/verlauf.js`, `js/sprachen/de.js`, `js/sprachen/sq.js`, `css/style.css`, `sw.js`, `tests/rabatt.test.js`
+
+**Data:** Two new item fields, `abMenge` (default 1) and `mengenPreis` (default `null`). Existing items are not changed. Older versions keep the fields but ignore them: they show the discount without the minimum quantity, and changing the quantity there does not update the price. With a percentage, this version corrects that when reading. No new rules needed.
+
+**Tested:**
+- `npm test` with the Firestore emulator: 82 passed, 0 failed, 0 skipped
+- In Chromium at phone width with made-up data, both languages, light and dark: entering, editing, moving, shopping, checkout, price history; all existing browser tests pass
+- This version and `einkaufsliste-15` writing to the same data in turns: nothing lost
+
+**Open:** Not tested on a real iPhone. The Albanian texts have not been checked by a native speaker.
+
+**Roll back to:** `einkaufsliste-17` (commit `c763be7`)
+
 ## Version `einkaufsliste-17` – 2026-12-28
 
 **Goal:** The example in the name field should match what is on the shelf: eggs come in packs of 10, not 12.

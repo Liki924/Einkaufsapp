@@ -70,6 +70,7 @@ h1{font-size:clamp(25px,7.8vw,34px);overflow-wrap:anywhere}
 .done .txt b{text-decoration:line-through;font-weight:500;color:var(--soft)}
 .tag{display:table;max-width:100%;margin:4px 0 3px;font-size:15px;line-height:1.2;font-weight:700;background:var(--yel);color:#10211a;padding:6px 10px;border-radius:4px}
 .tag.coupon,.tag.gratis{border:2px dashed #10211a;padding:4px 8px}
+.tag.fehlt{background:none;color:var(--soft);border:0;padding:6px 10px;box-shadow:inset 0 0 0 1.5px var(--soft)}
 .tag.alt{background:none;color:var(--soft);font-weight:500;border-color:var(--soft);box-shadow:none}
 details.erl{margin-top:12px}details.erl summary{min-height:48px;display:flex;align-items:center;gap:10px;cursor:pointer;color:var(--soft);font-weight:600;list-style:none}
 details.erl summary::-webkit-details-marker{display:none}details.erl[open] .pf{transform:rotate(45deg) translate(-2px,-2px)}
@@ -216,6 +217,7 @@ textarea{padding:12px;resize:none;font-family:inherit;line-height:1.4}
 .login{max-width:420px;margin:auto}.login .main{margin-top:20px}
 .rette{display:block;margin-top:10px;padding:4px 14px 4px 0;font-size:16px;color:var(--soft)}.rette b{font-weight:600;text-decoration:underline;text-underline-offset:3px}
 .rette[aria-pressed=true]{padding:4px 14px;border-radius:10px;background:var(--grund);color:#fff;box-shadow:0 0 0 2px var(--akz)}.rette[aria-pressed=true] b{text-decoration:none}
+.abm{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:18px}.abm .lab{margin:0}.abm .men{flex:none;width:150px;margin:0}
 .wahl .leer{background:none;box-shadow:inset 0 0 0 1.5px var(--soft)}.wahl .voll{flex:1 0 100%;margin-top:0}.wahl .voll input{margin-top:0}.wahl .voll .main{padding:4px 16px}
 .ord small{display:block;color:var(--soft);font-size:14px;font-weight:500}
 section>.wz:last-child{border-bottom:0}

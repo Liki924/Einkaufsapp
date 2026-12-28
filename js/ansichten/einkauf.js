@@ -1,5 +1,5 @@
 // Einkaufsmodus: drei Schritte, je ein Bildschirm. liste (einsammeln), klaeren (was fehlt?), kasse (App vorzeigen).
-import { artikelDerWoche, einkaufsArtikel, gruppiere, istAlt, kassenCoupons, ladenVon, mengeText, reihenfolge, preisUndNotiz, schaetzung, zeigeEuro, zeigeZahl } from '../logik.js';
+import { artikelDerWoche, einkaufsArtikel, gruppiere, istAlt, kassenCoupons, ladenVon, mengeFehlt, mengeText, reihenfolge, preisUndNotiz, schaetzung, zeigeEuro, zeigeZahl } from '../logik.js';
 import { HAKEN, PLUS, RUECK, ZU, abWert, anzahl, bildKnopf, esc, kopfzeile, rabattName } from './teile.js';
 
 // Was in diesem Laden zu holen ist, und was seit dem Start im Wagen liegt
@@ -20,6 +20,7 @@ function rabatt(z, a) {
   const { t } = z;
   if (a.art === 'normal') return `<small>${esc([t('normal'), preisUndNotiz(t, a)].filter(Boolean).join(', '))}</small>`;
   const alt = istAlt(a, z.jetzt);
+  if (mengeFehlt(a)) return `<span class="tag ${a.art} ${alt ? 'alt' : ''} fehlt">${rabattName(t, a)}${alt ? `, ${t('alt')}` : ''}</span><small>${esc(preisUndNotiz(t, a, true))}</small>`;
   return `<span class="tag ${a.art} ${alt ? 'alt' : ''}">${rabattName(t, a)}${mitDoppelpunkt(t, a)}${alt ? `, ${t('alt')}` : ''}</span>`;
 }
 

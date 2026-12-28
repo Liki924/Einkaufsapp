@@ -29,6 +29,7 @@ export default {
   appF: 'App-i për kupona', appHilf: 'Qikët app e kallxon te arka.', appVon: '{x}-app', ersAktivieren: 'Ma s’pari aktivizoje n’{x}:', istAktiv: 'U aktivizu', zeigApp: 'Kallxoje {x}', zeigAppK: 'Çele app-in para se me pagu.', damitGilt: 'Me qikta vlejnë:', giltAb: 'Vlen veç {x} blerje',
   spontan: 'Pa plan', spontanPh: 'p.sh. çokolladë', spontanJa: 'Osht n’kolicë', spontanNein: 'Hala s’e kom', aufListeM: '{x} osht n’listë',
   reiheHilf: 'Mbaje dorzën djathtas edhe tërhiqe. Qashtu qysh ec nëpër market.', ladenHilf: 'Shtype ni market me ia rendit repartet.', zieh: 'Lëvize {x}',
+  abMengeF: 'Prej sa copave vlen?', abMengeFehlt: 'Me {n} copë zbritja hala nuk vlen.', abStueck: 'prej {n} copë', abStueckJe: 'prej {n} copë, copa {x}', mitStueck: 'me {n} copë, copa {x}',
   rette: 'Rette mich', retteHilf: '(skadon shpejt)',
   rabatt: 'Zbritja', keiner: 's’ka', laden: 'Marketi', wannK: 'Java', foto: 'Fotoja', dabei: 'osht', fotoHilf: 'Fshihet mas jave.',
   bildDazu: 'Zgjedhe foto ose screenshot', bildAnders: 'Foto tjetër', bildWeg: 'Hjeke', bildZeig: '{x}: kqyre foton t’madhe', bildLaedt: 'Fotoja po bohet gati …', fBild: 'Qikjo foto s’po çelet. Merre ni tjetër.',
