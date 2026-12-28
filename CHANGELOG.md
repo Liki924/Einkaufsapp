@@ -2,6 +2,33 @@
 
 Newest entry first. Updates before this file existed are only in the commit history.
 
+## Version `einkaufsliste-21` – 2026-12-28
+
+**Goal:** Drinks cost a deposit on top, which the app did not know. It must not count towards the total, because the minimum purchase of a coupon does not include it.
+
+**Changed:**
+- Items in the drinks department ask for the deposit per bottle: none (preselected), 8, 15 or 25 cents
+- For drinks the quantity is the number of bottles and can be typed in. Everything else keeps plus and minus only
+- "Crate" is a checkbox below the price, off by default, 1.50 € each, with a counter for more than one
+- For drinks the price is either per bottle or for all together. Ticking the crate switches to "all"
+- List and store selection show the deposit in grey next to the total, the checkout in a line of its own. It is left out of totals, coupons, discounts and price history
+- The deposit per bottle is remembered for each item, the crate is not
+- A crate appears in the price history as a whole, with the number of bottles
+
+**Files:** `js/logik.js`, `js/app.js`, `js/ansichten/formular.js`, `js/ansichten/liste.js`, `js/ansichten/einkauf.js`, `js/ansichten/verlauf.js`, `js/ansichten/teile.js`, `js/sprachen/de.js`, `js/sprachen/sq.js`, `css/style.css`, `sw.js`, `tests/pfand.test.js` (new)
+
+**Data:** Three new item fields: `pfand` (cents per bottle, default 0), `kasten` (number of crates, default 0), `zusammen` (price was given for all bottles, default `false`). `preis` and `grund` still hold the price of one piece, so older versions calculate the same total. They keep the new fields but do not show the deposit. Editing a crate there rounds the price per bottle to whole cents, so the total can move by a few cents. Existing items are not changed. No new rules needed.
+
+**Tested:**
+- `npm test` with the Firestore emulator: 93 passed, 0 failed, 0 skipped
+- In Chromium at phone width with made-up data, both languages, light and dark, with a simulated keyboard: crate, single bottles, discount on a crate, coupon limit, unplanned purchase, checkout, price history; all existing browser tests pass
+- This version writing to the same data in turns with `einkaufsliste-15` and `einkaufsliste-20`: nothing lost
+- Update from `einkaufsliste-20` and back: data unchanged
+
+**Open:** Not tested on a real iPhone. The Albanian texts have not been checked by a native speaker, "Pfand" is not translated there.
+
+**Roll back to:** `einkaufsliste-20` (commit `629e93e`)
+
 ## Version `einkaufsliste-20` – 2026-12-28
 
 **Goal:** For an unknown item the department section opens by itself 0.7 seconds after typing. It pushed everything below it away by about 500 pixels, so a tap on a discount button could hit a department instead.

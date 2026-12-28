@@ -383,7 +383,36 @@ function nimmZurueck(a) {
 }
 
 const druecke = (feld, wert) => { for (const b of $('blatt').querySelectorAll(`[data-feld="${feld}"]`)) b.setAttribute('aria-pressed', b.dataset.id === wert); };
-function setzeMenge(n) { entwurf.menge = n; $('f-menge').textContent = L.zeigeZahl(n); zeigeAbMenge(); }
+function setzeMenge(n) {
+  entwurf.menge = n;
+  $('f-menge').textContent = L.zeigeZahl(n);
+  if (Number($('f-flaschen').value) !== n) $('f-flaschen').value = n;
+  if (entwurf.einheit === 'alle') zeigeLetztenPreis();
+  zeigeAbMenge();
+  zeigePfand();
+}
+// Getränke: Menge zum Reinschreiben, Preis für alle, Kasten und Pfand. Bei allem anderen bleibt das Formular, wie es war.
+function zeigeGetraenk() {
+  const f = entwurf, da = L.istGetraenk(f.abt, f.einheit === 'kg');
+  if (!$('f-getraenk')) return;
+  const neu = da && $('f-getraenk').hidden, zweite = $('blatt').querySelector('.sr button:last-child');
+  $('f-getraenk').hidden = $('f-flaschen').hidden = !da;
+  $('f-menge').hidden = da;
+  zweite.dataset.id = da ? 'alle' : 'kg';
+  zweite.textContent = da ? t('alle') : 'kg';
+  if (!da && f.einheit === 'alle') { f.kasten = 0; setzeEinheit('stk'); zeigeLetztenPreis(); }
+  if (da && !f.id && !f.pfandSelbst) f.pfand = L.letztesPfand($('f-name').value, artikel);
+  zeigePfand();
+  return neu;
+}
+function zeigePfand() {
+  const f = entwurf, n = L.pfandVon({ ...f, kg: f.einheit === 'kg' });
+  druecke('pfand', String(f.pfand));
+  $('f-kasten').setAttribute('aria-checked', !!f.kasten);
+  $('f-kaesten').hidden = !f.kasten;
+  $('f-kzahl').textContent = f.kasten;
+  $('f-pfsumme').textContent = n ? t('pfandPlus', { x: L.zeigeEuro(n) }) : '';
+}
 // Mengenrabatt: ab wie viel Stück, und ob die Menge dafür reicht
 function zeigeAbMenge() {
   const f = entwurf;
@@ -400,8 +429,9 @@ function setzeEinheit(einheit) {
   druecke('einheit', einheit);
   $('l-menge').textContent = mengeLabel(t, kg);
   if (!kg) setzeMenge(Math.max(1, Math.round(entwurf.menge))); else zeigeAbMenge();
+  zeigeWerte();
 }
-const zeigeLetztenPreis = () => { $('f-preis').placeholder = preisPh(t, L.letzterPreis($('f-name').value, entwurf.laden, artikel, entwurf.einheit === 'kg')); };
+const zeigeLetztenPreis = () => { const f = entwurf; $('f-preis').placeholder = preisPh(t, L.alsGanzes({ zusammen: f.einheit === 'alle', menge: f.menge }, L.letzterPreis($('f-name').value, f.laden, artikel, f.einheit === 'kg'))); };
 const zahlst = (preis, prozent) => { const p = L.leseEuro(preis), n = L.leseProzent(String(prozent)); return p && n ? L.zeigeEuro(L.rabattPreis(p, n)) : '–'; };
 const zeigeZahlst = () => { const f = entwurf, zuWenig = L.rabattWahl(f).abMenge && f.abMenge > f.menge, p = L.leseEuro($('f-preis').value); $('f-zahlst').textContent = zuWenig && p ? L.zeigeEuro(p) : zahlst($('f-preis').value, $('f-prozent').value); };
 // Welche Rabattfelder zur Auswahl gehören
@@ -464,9 +494,10 @@ function schlageVor() {
   if (f.id) return;
   if (!f.einheitSelbst) setzeEinheit(L.letzteEinheit($('f-name').value, artikel) ? 'kg' : 'stk');
   zeigeLetztenPreis();
-  if (f.selbst) return;
+  if (f.selbst) return zeigeGetraenk();
   f.abt = L.gemerkteAbt($('f-name').value, f.laden, artikel, reiheIn(f.laden));
   druecke('abt', f.abt);
+  zeigeGetraenk();
   zeigeWerte();
   klappeAbteilung();
 }
@@ -499,9 +530,11 @@ function trageEin(e, sicher = false, imWagen = true) {
   }
   const altesBild = finde(f.id)?.bild, bild = f.bildNeu ? neuesBild(f.bildNeu) : f.bild ?? null;
   if (altesBild && altesBild !== bild) speicher.loescheBild(altesBild);
-  const coupon = { ...L.couponTeil(art, ab, f.aktiv === 'ja'), bild, kg: f.einheit === 'kg', prozent, grund: prozent && preis, rette, vorrat: false, abMenge: art !== 'normal' && L.rabattWahl(f).abMenge ? f.abMenge : 1 };
+  const coupon = { ...L.couponTeil(art, ab, f.aktiv === 'ja'), bild, kg: f.einheit === 'kg', prozent, grund: prozent && preis, rette, vorrat: false, ...pfandTeil(f, abteilung), abMenge: art !== 'normal' && L.rabattWahl(f).abMenge ? f.abMenge : 1 };
   coupon.mengenPreis = coupon.abMenge > 1 && !prozent ? preis : null;
-  const zahle = L.mitMengenrabatt({ ...coupon, art, menge: f.menge, preis: prozent ? L.rabattPreis(preis, prozent) : preis }).preis, jede = !!$('f-jede')?.checked;
+  // Preis für alle: gespeichert wird, was davon auf ein Stück kommt
+  if (coupon.zusammen && coupon.grund) coupon.grund /= f.menge;
+  const zahle = coupon.zusammen ? (prozent ? L.nachRabatt({ ...coupon, menge: f.menge }, coupon.grund) : preis && preis / f.menge) : L.mitMengenrabatt({ ...coupon, art, menge: f.menge, preis: prozent ? L.rabattPreis(preis, prozent) : preis }).preis, jede = !!$('f-jede')?.checked;
 
   if (f.id) {
     const alt = finde(f.id);
@@ -517,8 +550,10 @@ function trageEin(e, sicher = false, imWagen = true) {
     zu();
     if (geplant) {
       // Stand doch schon drauf: abhaken und nur übernehmen, was gerade eingetragen wurde
-      const alt = finde(geplant.id), { kg, prozent, grund, abMenge, mengenPreis } = coupon;
-      hakeAb(L.mitMengenrabatt({ ...alt, ...(preis && { preis: zahle, prozent, grund, kg, abMenge, mengenPreis }), ...(art !== 'normal' && { ...L.couponTeil(art, ab, f.aktiv === 'ja'), art, rette, preis: zahle ?? alt.preis, prozent, grund, abMenge, mengenPreis }), ...(f.mengeSelbst && { menge: f.menge, kg }), ...(f.selbst && { abt: abteilung }) }), f.laden);
+      const alt = finde(geplant.id), { kg, prozent, abMenge, mengenPreis, zusammen } = coupon;
+      // Ohne eigene Menge gilt die von der Liste, und der Preis für alle verteilt sich auf die
+      const teil = p => zusammen && p && !f.mengeSelbst ? p * f.menge / alt.menge : p, zahl = teil(zahle), grund = teil(coupon.grund);
+      hakeAb(L.mitMengenrabatt({ ...alt, ...(preis && { preis: zahl, prozent, grund, kg, abMenge, mengenPreis, zusammen }), ...(art !== 'normal' && { ...L.couponTeil(art, ab, f.aktiv === 'ja'), art, rette, preis: zahl ?? alt.preis, prozent, grund, abMenge, mengenPreis }), ...(f.mengeSelbst && { menge: f.menge, kg }), ...((f.pfandSelbst || f.kasten) && { pfand: coupon.pfand, kasten: coupon.kasten }), ...(f.selbst && { abt: abteilung }) }), f.laden);
       return sag(t('imWagenM', { x: name }), () => nimmZurueck(alt));
     }
     neu.spontan = true;
@@ -530,16 +565,18 @@ function trageEin(e, sicher = false, imWagen = true) {
   merke({ offen: { ...geraet.offen, [f.laden]: true } });
   leereFormular();
 }
+const pfandTeil = (f, abteilung) => L.istGetraenk(abteilung, f.einheit === 'kg') ? { pfand: f.pfand, kasten: f.kasten, zusammen: f.einheit === 'alle' } : { pfand: 0, kasten: 0, zusammen: false };
 const zeigeFuss = () => { $('blatt').querySelector('.fest').innerHTML = fuss(t, true, entwurf.sofort); };
 // Für die nächste Ware ist alles wieder leer
 function leereFormular() {
   const f = entwurf;
   clearTimeout(abtUhr);
-  Object.assign(f, { vonSelbst: false, abt: null, selbst: false, einheitSelbst: false, art: 'normal', rette: false, wie: 'preis', aktiv: 'nein', menge: 1, abMenge: 1, bild: null, bildNeu: null });
+  Object.assign(f, { vonSelbst: false, abt: null, selbst: false, einheitSelbst: false, art: 'normal', rette: false, wie: 'preis', aktiv: 'nein', menge: 1, abMenge: 1, pfand: 0, kasten: 0, pfandSelbst: false, mengeSelbst: false, bild: null, bildNeu: null });
   for (const feld of ['abt', 'art', 'wie', 'aktiv']) druecke(feld, f[feld]);
   $('blatt').querySelector('.kls').style.paddingBottom = '';
   setzeEinheit('stk');
   setzeMenge(1);
+  zeigeGetraenk();
   zeigeRabattFelder();
   zeigeBildFeld();
   for (const id of ['f-name', 'f-preis', 'f-notiz', 'f-ab', 'f-prozent']) $(id).value = '';
@@ -619,7 +656,7 @@ function setzeStand(w, stand) {
   if (gehtAus(stand)) {
     if (offen.length) return;
     const a = w.letzter, laden = a ? L.ladenVon({ laden: a.heimat ?? a.laden }, laeden) : 'allgemein';
-    const neu = { ...L.LEER, id: neueId(), name: w.name, laden, abt: w.abt, kg: !!a?.kg, vorrat: true, woche: L.montag(), von: geraet.name, ts: Date.now() };
+    const neu = { ...L.LEER, id: neueId(), name: w.name, laden, abt: w.abt, kg: !!a?.kg, pfand: L.letztesPfand(w.name, artikel), vorrat: true, woche: L.montag(), von: geraet.name, ts: Date.now() };
     speicher.setze(neu);
     return sag(t('aufListeM', { x: zeigName(w) }), () => { zurueck(); speicher.loesche(neu.id); });
   }
@@ -642,11 +679,13 @@ function speichereWare(e) {
 
 function regalpreis(e) {
   e.preventDefault();
-  const a = finde(e.target.dataset.id), grund = L.leseEuro($('r-preis').value);
+  const a = finde(e.target.dataset.id);
+  let grund = L.leseEuro($('r-preis').value);
   if (!grund) { $('r-sagt').textContent = t('fPreis'); return $('r-preis').focus(); }
   zu();
   if (!a) return;
-  const { preis } = L.mitMengenrabatt({ ...a, grund, preis: L.rabattPreis(grund, a.prozent) });
+  if (a.zusammen) grund /= a.menge;
+  const { preis } = L.mitMengenrabatt({ ...a, grund, preis: L.nachRabatt(a, grund) });
   speicher.setze({ ...a, grund, preis });
   sag(t('kostet', { x: zeigName(a), y: L.preisText({ ...a, preis }) }), () => speicher.setze({ ...finde(a.id) ?? a, grund: null, preis: null }));
 }
@@ -737,7 +776,7 @@ async function wach() {
   } catch { sperre = null; }
 }
 
-const leer = (laden, mehr) => ({ laden, selbst: false, abt: null, name: '', preis: '', notiz: '', menge: 1, abMenge: 1, einheit: 'stk', wie: 'preis', prozent: '', art: 'normal', ab: '', aktiv: 'nein', wann: 'diese', jede: false, ...mehr });
+const leer = (laden, mehr) => ({ laden, selbst: false, abt: null, name: '', preis: '', notiz: '', menge: 1, abMenge: 1, pfand: 0, kasten: 0, einheit: 'stk', wie: 'preis', prozent: '', art: 'normal', ab: '', aktiv: 'nein', wann: 'diese', jede: false, ...mehr });
 const AKTION = {
   woche(d) { ansicht = d.id; zeige(); scrollTo(0, 0); },
   klapp(d) { merke({ offen: { ...geraet.offen, [d.id]: event.target.closest('button').getAttribute('aria-expanded') !== 'true' } }); zeige(); },
@@ -747,10 +786,11 @@ const AKTION = {
     $('f-name').focus();
   },
   aendern(d) {
-    const a = finde(d.id);
-    entwurf = { ...a, abMenge: a.abMenge ?? 1, zeig: zeigName(a), zuletzt: L.letzterPreis(a.name, L.ladenVon(a, laeden), artikel, a.kg), einheit: a.kg ? 'kg' : 'stk', wie: a.prozent || a.rette ? 'prozent' : 'preis', war: { laden: L.ladenVon(a, laeden), art: a.art, prozent: a.prozent, rette: a.rette }, prozent: a.prozent ? L.zeigeZahl(a.prozent) : '', laden: L.ladenVon(a, laeden), ab: a.ab ? L.zeigeEuro(a.ab) : '', preis: a.grund ?? a.mengenPreis ?? a.preis ? L.zeigeEuro(a.grund ?? a.mengenPreis ?? a.preis) : '', aktiv: a.aktiv ? 'ja' : 'nein', wann: a.woche > L.montag() ? 'naechste' : 'diese' };
+    const a = finde(d.id), feld = a.grund ?? a.mengenPreis ?? a.preis;
+    entwurf = { ...a, abMenge: a.abMenge ?? 1, pfand: a.pfand ?? 0, kasten: a.kasten ?? 0, zeig: zeigName(a), zuletzt: L.alsGanzes(a, L.letzterPreis(a.name, L.ladenVon(a, laeden), artikel, a.kg)), einheit: a.kg ? 'kg' : a.zusammen && L.istGetraenk(a.abt) ? 'alle' : 'stk', wie: a.prozent || a.rette ? 'prozent' : 'preis', war: { laden: L.ladenVon(a, laeden), art: a.art, prozent: a.prozent, rette: a.rette }, prozent: a.prozent ? L.zeigeZahl(a.prozent) : '', laden: L.ladenVon(a, laeden), ab: a.ab ? L.zeigeEuro(a.ab) : '', preis: feld ? L.zeigeEuro(L.alsGanzes(a, feld)) : '', aktiv: a.aktiv ? 'ja' : 'nein', wann: a.woche > L.montag() ? 'naechste' : 'diese' };
     blatt(formular(zustand(), entwurf));
     zeigeZahlst();
+    zeigePfand();
   },
   ekneu(d) { entwurf = { laden: d.id, wann: ansicht, aktiv: 'nein', alt: null }; blatt(couponSeite(zustand(), ladenMit(d.id), entwurf)); $('c-wert').focus({ preventScroll: true }); },
   ek(d) {
@@ -773,13 +813,15 @@ const AKTION = {
     if (d.feld === 'abt') entwurf.selbst = true;
     if (d.feld === 'art' && entwurf.rette) Object.assign(entwurf, { rette: false, wie: 'preis' });
     druecke(d.feld, d.id);
-    if (d.feld === 'einheit') { entwurf.einheitSelbst = true; setzeEinheit(d.id); zeigeLetztenPreis(); }
+    if (d.feld === 'einheit') { entwurf.einheitSelbst = true; setzeEinheit(d.id); zeigeGetraenk(); zeigeLetztenPreis(); }
     if (['art', 'wie', 'laden'].includes(d.feld)) zeigeRabattFelder();
     if (d.feld === 'wie' && d.id === 'prozent') { zeigeZahlst(); $('f-prozent').focus(); }
     if (d.feld === 'laden') { zeigeLetztenPreis(); $('f-abt').innerHTML = abtWahl(zustand(), entwurf); if (!reiheIn(d.id).includes(entwurf.abt)) klappe('abteilung', true); }
     // Hier ist man mit einem Tipp fertig. Beim Rabatt kommt danach noch etwas.
     const fertig = { abt: 'abteilung', laden: 'wo', wann: 'wann' }[d.feld] ?? (d.feld === 'art' && d.id === 'normal' && 'rabatt');
     if (fertig) klappe(fertig, false);
+    // Jetzt fragt das Formular nach dem Pfand. Das steht weiter oben, also hinscrollen
+    if (d.feld === 'abt' && zeigeGetraenk()) requestAnimationFrame(() => $('f-getraenk')?.scrollIntoView({ block: 'center' }));
     else if (d.feld === 'art') zeigeGanz('rabatt');
     zeigeWerte();
   },
@@ -805,10 +847,22 @@ const AKTION = {
     entwurf.selbst = true;
     $('f-abt').innerHTML = abtWahl(zustand(), entwurf);
     klappe('abteilung', false);
+    zeigeGetraenk();
     zeigeWerte();
     $('f-abt').querySelector('[aria-pressed="true"]').focus();
   },
-  menge(d) { entwurf.mengeSelbst = true; const um = entwurf.einheit === 'kg' ? 0.25 : 1; setzeMenge(Math.max(um, Math.min(99, entwurf.menge + um * Number(d.id)))); },
+  menge(d) { entwurf.mengeSelbst = true; const um = entwurf.einheit === 'kg' ? 0.25 : 1; setzeMenge(Math.max(um, Math.min($('f-flaschen').hidden ? 99 : 999, entwurf.menge + um * Number(d.id)))); },
+  pfand(d) { Object.assign(entwurf, { pfand: Number(d.id), pfandSelbst: true }); zeigePfand(); },
+  // Beim Kasten steht der Preis für den ganzen Kasten am Regal. Wieder abgehakt, ist auch das zurück.
+  kasten() {
+    const f = entwurf, an = !f.kasten;
+    f.kasten = an ? 1 : 0;
+    if (an && f.einheit === 'stk') { f.wegenKasten = f.einheitSelbst = true; setzeEinheit('alle'); zeigeLetztenPreis(); }
+    else if (!an && f.wegenKasten && f.einheit === 'alle') { setzeEinheit('stk'); zeigeLetztenPreis(); }
+    if (!an) f.wegenKasten = false;
+    zeigePfand();
+  },
+  kaesten(d) { entwurf.kasten = Math.max(1, Math.min(20, entwurf.kasten + Number(d.id))); zeigePfand(); },
   trotzdem() { frage.weiter(); },
   dochkein() { frage.lass(); },
   regal(d) { blatt(Einkauf.regal(zustand(), mitAnzeige(finde(d.id)))); $('r-preis').focus({ preventScroll: true }); },
@@ -975,12 +1029,17 @@ document.addEventListener('input', e => {
   if (e.target.id === 's-name') merke({ name: e.target.value.trim() });
   const teil = { 'l-name': 'name', 'l-app': 'app' }[e.target.id];
   if (teil) { ebene().neu[teil] = e.target.value; danach = null; $('e-sagt').textContent = ''; zeigeLeiste(); }
+  if (e.target.id === 'f-flaschen') { const n = Number(e.target.value.replace(/\D/g, '')); if (n) { entwurf.mengeSelbst = true; setzeMenge(n); } }
   if (e.target.id === 'f-preis' || e.target.id === 'f-prozent') zeigeZahlst();
   if (['f-notiz', 'f-prozent', 'f-ab'].includes(e.target.id)) zeigeWerte();
   if (e.target.id === 'r-preis') $('r-zahlst').textContent = zahlst(e.target.value, e.target.dataset.prozent);
   if (e.target.id === 'v-name' && !entwurf.selbst) { entwurf.abt = L.gemerkteAbt(e.target.value, null, artikel, reiheIn('allgemein')); druecke('abt', entwurf.abt); }
   const m = e.target.closest('form')?.querySelector('.sagt'); if (m) { m.textContent = ''; } });
-document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.id === 'f-neu') { e.preventDefault(); AKTION.abtsetz(); }
+// Antippen markiert die Zahl, dann überschreibt man sie einfach. Leer gelassen gilt wieder die alte.
+document.addEventListener('focusin', e => { if (e.target.id === 'f-flaschen') setTimeout(() => e.target.setSelectionRange(0, 9)); });
+document.addEventListener('focusout', e => { if (e.target.id === 'f-flaschen' && entwurf) e.target.value = entwurf.menge; });
+document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.id === 'f-flaschen') { e.preventDefault(); $('f-preis').focus(); }
+  if (e.key === 'Enter' && e.target.id === 'f-neu') { e.preventDefault(); AKTION.abtsetz(); }
   // Beim Spontankauf nicht aus Versehen sofort eintragen, der Preis kommt ja noch
   if (e.key === 'Enter' && e.target.id === 'f-name' && entwurf?.sofort && $('f-name').value.trim()) { e.preventDefault(); $('f-preis').focus(); } });
 document.addEventListener('change', e => {

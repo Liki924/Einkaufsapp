@@ -3,7 +3,7 @@
 // Reihenfolge = Standardweg durch den Laden. Die ids stehen in den Daten: nicht umbenennen.
 export const ABTEILUNGEN = ['obst', 'brot', 'fruehstueck', 'backen', 'grund', 'gewuerz', 'fleisch', 'kuehl', 'tiefkuehl', 'suess', 'getraenke', 'drogerie', 'haushalt', 'nonfood', 'sonst'];
 export const ARTEN = ['normal', 'angebot', 'coupon', 'gratis'];
-export const LEER = { preis: null, notiz: '', art: 'normal', abt: 'sonst', menge: 1, kg: false, prozent: null, grund: null, rette: false, abMenge: 1, mengenPreis: null, vorrat: false, ab: null, aktiv: false, spontan: false, jede: false, heimat: null, bild: null, done: false, erlWoche: null, erlLaden: null, erlTs: null };
+export const LEER = { preis: null, notiz: '', art: 'normal', abt: 'sonst', menge: 1, kg: false, prozent: null, grund: null, rette: false, abMenge: 1, mengenPreis: null, pfand: 0, kasten: 0, zusammen: false, vorrat: false, ab: null, aktiv: false, spontan: false, jede: false, heimat: null, bild: null, done: false, erlWoche: null, erlLaden: null, erlTs: null };
 export const START_LAEDEN = ['Netto', 'Lidl', 'Aldi', 'Kaufland'].map(name => ({ id: name.toLowerCase(), name, app: name === 'Lidl' ? 'Lidl Plus' : '' }));
 
 // Coupon und Gratis laufen über die App des Ladens: vorher aktivieren, an der Kasse vorzeigen
@@ -23,7 +23,7 @@ export function rabattWahl(f) {
     rette: !!(f.sofort || f.war?.rette),
     wie: hatPreisrabatt(f.art) && !f.rette && (!schlicht || !!war.prozent),
     prozent: hatPreisrabatt(f.art) && f.wie === 'prozent',
-    abMenge: hatPreisrabatt(f.art) && !f.rette && f.einheit !== 'kg',
+    abMenge: hatPreisrabatt(f.art) && !f.rette && !['kg', 'alle'].includes(f.einheit),
     coupon: brauchtApp(f.art)
   };
 }
@@ -57,6 +57,20 @@ export function leseProzent(text) {
 // Auf ganze Cent. toFixed fängt ab, dass 1.15 * 50 im Rechner 57.4999 ist
 export const rabattPreis = (grund, prozent) => grund ? Math.round(Number((grund * (100 - prozent)).toFixed(6))) / 100 : null;
 
+// Getränke: Die Menge sind Flaschen. pfand: Cent pro Flasche, kasten: Anzahl Kästen.
+// Pfand steckt nie im Preis und nie in Summen: Bei einem Mindesteinkauf zählt es nicht mit.
+export const PFAND = [0, 8, 15, 25];
+export const KASTEN_PFAND = 150;
+export const istGetraenk = (abt, kg) => abt === 'getraenke' && !kg;
+export const pfandVon = a => istGetraenk(a.abt, a.kg) ? ((a.pfand ?? 0) * a.menge + (a.kasten ?? 0) * KASTEN_PFAND) / 100 : 0;
+export const pfandSumme = liste => Math.round(liste.reduce((n, a) => n + pfandVon(a), 0) * 100) / 100;
+// Was bei dieser Ware zuletzt gewählt war. Den Kasten merkt sich die App nicht, den hakt man selbst an.
+export const letztesPfand = (name, artikel) => artikel.filter(a => istGetraenk(a.abt, a.kg) && vergleich(a.name) === vergleich(name)).sort((a, b) => b.ts - a.ts)[0]?.pfand ?? 0;
+// zusammen: Der Preis galt für alle Flaschen, etwa für den Kasten. Gespeichert ist trotzdem der Preis pro Stück,
+// damit überall „Preis mal Menge“ stimmt, auch in älteren App-Versionen. alsGanzes macht daraus wieder den Preis für alle.
+export const alsGanzes = (a, preis) => a.zusammen && preis ? Math.round(preis * a.menge * 100) / 100 : preis;
+export const nachRabatt = (a, grund) => a.zusammen && grund ? rabattPreis(alsGanzes(a, grund), a.prozent) / a.menge : rabattPreis(grund, a.prozent);
+
 // Mengenrabatt: gilt erst ab a.abMenge Stück, dann für alle. a.preis ist immer das, was man bei a.menge wirklich zahlt.
 // mengenPreis: der Preis aus dem Prospekt, wenn dort keine Prozente stehen. Was ein Stück allein kostet, weiß man dann nicht.
 // Eine ältere App-Version kann den Rabatt wegnehmen und abMenge stehen lassen, darum zählt auch art.
@@ -71,13 +85,15 @@ export function mitMengenrabatt(a) {
 export const zeigeZahl = n => String(n).replace('.', ',');
 export const mengeText = (a, mal = 'x') => a.kg ? `${zeigeZahl(a.menge)} kg` : `${a.menge}${mal}`;
 // preis: was man pro Stück oder kg zahlt. grund: Preis vor Abzug der Prozente
-export const preisText = a => zeigeEuro(a.preis) + (a.kg ? '/kg' : '');
+export const preisText = a => zeigeEuro(alsGanzes(a, a.preis)) + (a.kg ? '/kg' : '');
 export function preisUndNotiz(t, a, mitStatt) {
   let preis = a.preis ? preisText(a) : '';
-  if (preis && !a.kg && a.menge > 1) preis = t('je', { x: preis });
-  if (preis && mitStatt && a.grund && !mengeFehlt(a)) preis = t('statt', { x: preis, y: zeigeEuro(a.grund) });
+  if (preis && !a.kg && !a.zusammen && a.menge > 1) preis = t('je', { x: preis });
+  if (preis && mitStatt && a.grund && !mengeFehlt(a)) preis = t('statt', { x: preis, y: zeigeEuro(alsGanzes(a, a.grund)) });
+  if (preis && a.zusammen && a.menge > 1) preis = t('zusammen', { x: preis });
+  const kasten = istGetraenk(a.abt, a.kg) && a.kasten ? t(a.kasten === 1 ? 'kasten' : 'kaesten', { n: a.kasten }) : '';
   const besser = mitStatt && a.grund && mengeFehlt(a) && t('mitStueck', { n: a.abMenge, x: zeigeEuro(rabattPreis(a.grund, a.prozent)) });
-  return [preis, besser, a.notiz].filter(Boolean).join(', ');
+  return [kasten, preis, besser, a.notiz].filter(Boolean).join(', ');
 }
 
 const zwei = n => String(n).padStart(2, '0');
@@ -162,7 +178,7 @@ export function folgeId(id, woche) {
   const neu = `${id.replace(/_\d{4}-\d\d-\d\d$/, '')}_${woche}`;
   return neu === id ? `${id}_${woche}` : neu;
 }
-export const folge = (a, woche, ts) => ({ ...LEER, id: folgeId(a.id, woche), name: a.name, laden: a.heimat ?? a.laden, abt: a.abt, menge: a.menge, kg: !!a.kg, notiz: a.art === 'normal' ? a.notiz : '', von: a.von ?? '', jede: true, woche, ts });
+export const folge = (a, woche, ts) => ({ ...LEER, id: folgeId(a.id, woche), name: a.name, laden: a.heimat ?? a.laden, abt: a.abt, menge: a.menge, kg: !!a.kg, pfand: a.pfand ?? 0, kasten: a.kasten ?? 0, zusammen: !!a.zusammen, notiz: a.art === 'normal' ? a.notiz : '', von: a.von ?? '', jede: true, woche, ts });
 
 export const kaufLaden = a => a.erlLaden ?? a.laden;
 const kaeufe = artikel => artikel.filter(a => a.done && a.preis).sort((a, b) => b.erlTs - a.erlTs);
@@ -171,7 +187,7 @@ const gleicheWare = (a, name, kg) => !!a.kg === !!kg && vergleich(a.name) === ve
 export function preisverlauf(artikel) {
   const waren = new Map(), key = a => `${a.kg ? 'kg' : 'st'} ${vergleich(a.name)}`;
   for (const a of kaeufe(artikel)) waren.set(key(a), [...waren.get(key(a)) ?? [], a]);
-  return [...waren.values()].map(eintraege => ({ eintraege, mehr: eintraege[1] ? Math.round((eintraege[0].preis - eintraege[1].preis) * 100) / 100 : null }));
+  return [...waren.values()].map(eintraege => ({ eintraege, mehr: eintraege[1] ? Math.round((eintraege[0].preis - eintraege[1].preis) * (eintraege[0].zusammen ? eintraege[0].menge : 1) * 100) / 100 : null }));
 }
 // Letzter Preis ohne Rabatt: erst dieser Laden, sonst irgendeiner
 function normalpreis(name, ladenId, gekauft, kg) {
@@ -186,7 +202,7 @@ export function schaetzung(offen, artikel, ladenId) {
   const gekauft = kaeufe(artikel);
   let cent = 0, ohne = 0;
   for (const a of offen) {
-    const normal = a.preis ? null : normalpreis(a.name, ladenId ?? a.laden, gekauft, a.kg), preis = a.preis || (a.prozent && !mengeFehlt(a) ? rabattPreis(normal, a.prozent) : normal);
+    const normal = a.preis ? null : normalpreis(a.name, ladenId ?? a.laden, gekauft, a.kg), preis = a.preis || (a.prozent && !mengeFehlt(a) ? nachRabatt(a, normal) : normal);
     if (preis) cent += Math.round(preis * a.menge * 100); else ohne++;
   }
   return { summe: cent / 100, ohne };

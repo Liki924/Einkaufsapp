@@ -1,7 +1,7 @@
 // Einkaufsmodus: drei Schritte, je ein Bildschirm. liste (einsammeln), klaeren (was fehlt?), kasse (App vorzeigen).
-import { artikelDerWoche, einkaufsArtikel, gruppiere, istAlt, kassenCoupons, ladenVon, mengeFehlt, mengeText, reihenfolge, ohneApp, preisUndNotiz, schaetzung, zeigeEuro, zeigeZahl } from '../logik.js';
+import { artikelDerWoche, einkaufsArtikel, gruppiere, istAlt, kassenCoupons, ladenVon, mengeFehlt, mengeText, reihenfolge, ohneApp, pfandSumme, preisUndNotiz, schaetzung, zeigeEuro, zeigeZahl } from '../logik.js';
 import { couponName, standText, standVon, summeText } from './coupon.js';
-import { HAKEN, PLUS, RUECK, ZU, abWert, anzahl, bildKnopf, esc, kopfzeile, rabattName } from './teile.js';
+import { HAKEN, PLUS, RUECK, ZU, abWert, anzahl, bildKnopf, esc, kopfzeile, pfandPlus, rabattName } from './teile.js';
 
 // Was in diesem Laden zu holen ist, und was seit dem Start im Wagen liegt
 export function lage(z) {
@@ -81,7 +81,12 @@ function kasse(z) {
   ${bereit.length || (s?.gilt && s.aktiv) ? `<p class="satz">${t('damitGilt')}</p>${s?.gilt && s.aktiv ? ganz(`<i class="ok">${HAKEN}</i>`) : ''}${bereit.map(a => reihe(a, `<i class="ok">${HAKEN}</i>`)).join('')}` : ''}`;
 }
 
-export const einkauf = z => (z.einkauf.schritt === 'klaeren' ? klaeren : z.einkauf.schritt === 'kasse' ? kasse : einsammeln)(z);
+function kasseMitPfand(z) {
+  const n = pfandSumme(lage(z).wagen);
+  return `${kasse(z)}${n ? `<p class="hilf">${z.t('pfandDazu', { x: zeigeEuro(n) })}</p>` : ''}`;
+}
+
+export const einkauf = z => (z.einkauf.schritt === 'klaeren' ? klaeren : z.einkauf.schritt === 'kasse' ? kasseMitPfand : einsammeln)(z);
 
 export function leiste(z) {
   const { t } = z, s = z.einkauf.schritt;
@@ -93,7 +98,7 @@ export function leiste(z) {
 
 // Prozent stehen auf dem Coupon, den Preis dazu erfährt man erst am Regal
 export const regal = ({ t }, a) => `<form id="f-regal" data-id="${esc(a.id)}" novalidate>${kopfzeile(t, a.zeig)}
-  <div class="zwei"><div><label for="r-preis">${t(a.kg ? 'amRegalKg' : 'amRegal')}</label><input id="r-preis" data-prozent="${a.prozent}" inputmode="decimal" maxlength="10" autocomplete="off" enterkeyhint="done" placeholder="${t('preisPh')}"></div>
+  <div class="zwei"><div><label for="r-preis">${t(a.kg ? 'amRegalKg' : a.zusammen && a.menge > 1 ? 'amRegalAlle' : 'amRegal')}</label><input id="r-preis" data-prozent="${a.prozent}" inputmode="decimal" maxlength="10" autocomplete="off" enterkeyhint="done" placeholder="${t('preisPh')}"></div>
   <div class="zahlst"><p class="lab">${t('mitRabatt', { n: zeigeZahl(a.prozent) })}</p><output id="r-zahlst" for="r-preis">–</output></div></div>
   <p class="sagt f" id="r-sagt" role="status"></p><button class="main">${t('uebernehmen')}</button></form>`;
 
@@ -101,6 +106,6 @@ export function ladenWahl(z) {
   const { t } = z, offen = artikelDerWoche(z.artikel, 'diese', z.jetzt).filter(a => !a.done);
   return `${kopfzeile(t, t('woBist'))}${z.laeden.map(l => {
     const hier = offen.filter(a => [l.id, 'allgemein'].includes(ladenVon(a, z.laeden))), { summe: voll, ohne } = schaetzung(hier, z.artikel, l.id), weniger = standVon(z, l, z.jetzt, hier)?.weniger ?? 0, summe = Math.round((voll - weniger) * 100) / 100;
-    return `<button class="lw" data-a="los" data-id="${esc(l.id)}">${esc(l.name)}<span>${summe ? `<b>${t('etwa', { x: zeigeEuro(summe) })}</b>` : ''}<small>${anzahl(t, hier.length)}${ohne ? `, ${t('ohnePreis', { n: ohne })}` : ''}${weniger ? `, ${t('ekMit')}` : ''}</small></span></button>`;
+    return `<button class="lw" data-a="los" data-id="${esc(l.id)}">${esc(l.name)}<span>${summe ? `<b>${t('etwa', { x: zeigeEuro(summe) })}</b>` : ''}<small>${anzahl(t, hier.length)}${ohne ? `, ${t('ohnePreis', { n: ohne })}` : ''}${weniger ? `, ${t('ekMit')}` : ''}</small>${pfandPlus(t, pfandSumme(hier), 'pf1')}</span></button>`;
   }).join('')}`;
 }

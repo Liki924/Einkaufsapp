@@ -31,6 +31,8 @@ export default {
   reiheHilf: 'Mbaje dorzën djathtas edhe tërhiqe. Qashtu qysh ec nëpër market.', ladenHilf: 'Shtype ni market me ia rendit repartet.', zieh: 'Lëvize {x}',
   ekNeu: 'Kupon për krejt blerjen', ekBei: 'Kupon te {x}', ekHilf: 'Për zbritje n’krejt blerjen, jo veç n’ni sen.', ekWert: 'Zbritja n’€', ekWertPh: 'p.sh. 5', ekAb: 'Prej sa €', ekAbPh: 'p.sh. 40', ekDa: 'Për qat javë ki tash ni kupon qitu.',
   nochEtwa: 'edhe rreth {x}', erreicht: 'mjafton', ekMit: 'me kupon', ekWeniger: 'Kuponi {x} osht i zbritun', ekGanz: '{x} n’krejt blerjen', deinEinkauf: 'Blerja jote: rreth {x}', ekFehlt: 'Për {x} zbritje t’mungojnë edhe rreth {y}.', ekZeig: 'Kallxoje kuponin', ekBenutzt: 'Kuponi u përdor.',
+  alle: 'krejt', zusammen: '{x} krejt bashkë', nStueck: '{n} copë', kasten: 'Arkë', kaesten: '{n} arka', kastenF: 'Sa arka', amRegalAlle: 'Çmimi për krejt',
+  pfandF: 'Pfand për shishe', pfKein: 'Pa', pfOhne: 'Pfand', pfBier: 'Birrë', pfMehrweg: 'Mehrweg', pfEinweg: 'Einweg', pfandPlus: '+{x} Pfand', pfandDazu: 'Edhe {x} Pfand.',
   abMengeF: 'Prej sa copave vlen?', abMengeFehlt: 'Me {n} copë zbritja hala nuk vlen.', abStueck: 'prej {n} copë', abStueckJe: 'prej {n} copë, copa {x}', mitStueck: 'me {n} copë, copa {x}',
   rette: 'Rette mich', retteHilf: '(skadon shpejt)',
   rabatt: 'Zbritja', keiner: 's’ka', laden: 'Marketi', wannK: 'Java', foto: 'Fotoja', dabei: 'osht', fotoHilf: 'Fshihet mas jave.',

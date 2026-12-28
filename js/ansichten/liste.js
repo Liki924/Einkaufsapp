@@ -1,7 +1,7 @@
-import { alsDatum, artikelDerWoche, gruppiere, istAlt, ladenVon, mengeText, plusWochen, preisUndNotiz, reihenfolge, schaetzung, zeigeEuro } from '../logik.js';
+import { alsDatum, artikelDerWoche, gruppiere, istAlt, ladenVon, mengeText, pfandSumme, plusWochen, preisUndNotiz, reihenfolge, schaetzung, zeigeEuro } from '../logik.js';
 import { vollBei } from '../vorrat.js';
 import { abzug, inDerListe } from './coupon.js';
-import { PLUS, REGLER, TEILEN, esc, rabattName, zeile } from './teile.js';
+import { PLUS, REGLER, TEILEN, esc, pfandPlus, rabattName, zeile } from './teile.js';
 
 const spanne = w => {
   const f = d => `${d.getDate()}.${d.getMonth() + 1}.`, von = alsDatum(w), bis = alsDatum(w);
@@ -34,7 +34,7 @@ function kosten(z, offen) {
   const { t } = z, { summe, ohne } = schaetzung(offen, z.artikel);
   if (!summe) return `<p class="kosten"><small>${t('kostenLeer')}</small></p>`;
   const weniger = abzug(z, offen);
-  return `<p class="kosten"><b>${t('kosten', { x: zeigeEuro(Math.round((summe - weniger) * 100) / 100) })}</b>${weniger ? `<small>${t('ekWeniger', { x: zeigeEuro(weniger) })}</small>` : ''}${ohne ? `<small>${ohne === 1 ? t('kostenOhne1') : t('kostenOhne', { n: ohne })}</small>` : ''}</p>`;
+  return `<p class="kosten"><b>${t('kosten', { x: zeigeEuro(Math.round((summe - weniger) * 100) / 100) })}</b>${pfandPlus(t, pfandSumme(offen))}${weniger ? `<small>${t('ekWeniger', { x: zeigeEuro(weniger) })}</small>` : ''}${ohne ? `<small>${ohne === 1 ? t('kostenOhne1') : t('kostenOhne', { n: ohne })}</small>` : ''}</p>`;
 }
 
 export function liste(z) {
