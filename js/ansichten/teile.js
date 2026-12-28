@@ -27,7 +27,7 @@ export function zeile(t, a, opt) {
 // oben: was über den Knöpfen steht
 export const seitenLeiste = ({ t, seite }, oben = '') => `<nav class="nav">${oben}<div class="in">${[['liste', KORB, 'einkaufen'], ['inventur', REGAL, 'inventur']].map(([id, bild, k]) => `<button data-a="seite" data-id="${id}" ${seite === id ? 'aria-current="page"' : ''}>${bild}${t(k)}</button>`).join('')}</div></nav>`;
 
-export const wischKnopf = (t, id) => `<button class="wisch-weg" data-a="wischweg" data-id="${esc(id)}"><span>${t('loeschen')}</span></button>`;
+export const wischKnopf = t => `<button class="wisch-weg"><span>${t('loeschen')}</span></button>`;
 
 // Nachfrage, wenn etwas Volles auf die Liste soll. ware: Eintrag aus der Inventur
 export function vollFrage(t, ware) {

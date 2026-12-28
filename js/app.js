@@ -649,13 +649,14 @@ function loesche(a, meldung = 'geloescht', dazu, mit) {
   });
 }
 
+// true: ist gelöscht. Sonst wird erst gefragt.
 function wischeWeg(id) {
   const a = finde(id);
-  if (!a?.jede) return loesche(a);
+  if (!a?.jede) { loesche(a); return true; }
   entwurf = { id, zeig: zeigName(a), wann: a.woche > L.montag() ? 'naechste' : 'diese' };
   blatt(`${kopfzeile(t, entwurf.zeig)}${wegFrage(t, entwurf)}`);
 }
-const wischenBleibt = richteWischenEin({ knopf: id => wischKnopf(t, id), loesche: wischeWeg, gezeichnet: () => zeige() });
+const wischenBleibt = richteWischenEin({ knopf: () => wischKnopf(t), loesche: wischeWeg, zeichne: () => zeige() });
 
 // Kurz zeigen, dass der Haken sitzt, bevor die Zeile verschwindet. Gespeichert ist sofort.
 let gezeigt = 0;
@@ -758,7 +759,6 @@ const AKTION = {
     $('blatt').querySelector('.fest').innerHTML = wegFrage(t, entwurf);
     $('blatt').querySelector('.frage button').focus();
   },
-  wischweg(d) { wischeWeg(d.id); },
   // Abgehaktes hat den Eintrag für die nächste Woche schon. Sonst entsteht er jetzt, eine Woche nach dem gelöschten.
   wegeinmal() {
     const a = finde(entwurf.id);

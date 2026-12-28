@@ -55,7 +55,7 @@ h1{font-size:clamp(25px,7.8vw,34px);overflow-wrap:anywhere}
 .abt button{flex:none;width:48px;display:grid;place-items:center;color:var(--akz)}.abt svg{width:20px;height:20px}
 /* Wischen nach links: hoch und runter scrollt der Browser, quer gehört der App */
 [data-wisch]{position:relative;touch-action:pan-y pinch-zoom;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
-.sanft .wisch-weg{transition:width .2s}
+.sanft .wisch-weg{transition:width .2s ease-out}
 .wisch-weg{position:absolute;inset:0 0 0 auto;z-index:1;width:0;overflow:hidden;min-height:0;background:#b3171e;color:#fff;font-weight:600;font-size:17px;text-align:start;white-space:nowrap}
 .wisch-weg span{display:block;width:112px;text-align:center}.weit .wisch-weg{background:#8a0f15}
 .row{display:flex;align-items:center;gap:12px;min-height:56px;border-top:1px solid var(--line)}
