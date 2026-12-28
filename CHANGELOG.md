@@ -2,6 +2,29 @@
 
 Newest entry first. Updates before this file existed are only in the commit history.
 
+## Version `einkaufsliste-16` – 2026-12-28
+
+**Goal:** Aldi has no app coupons and its leaflet shows prices, not percentages, so those choices only got in the way there. Items reduced shortly before their best-before date ("Rette mich") can now be entered while shopping.
+
+**Changed:**
+- Aldi: only "no discount" and "offer" to choose from. No coupon, no freebie, no question about percent, no app field in the store settings
+- Unplanned purchase, all stores: a small "Rette mich" link below the discount buttons. Aldi starts with 30 %, Lidl with 20 %, other stores with an empty field. If the sticker only shows the new price, the percentage can stay empty
+- List, shopping mode and price history show "Rette mich −30 %"
+- Not offered when planning ahead, because nobody knows then what will be reduced
+
+**Files:** `js/logik.js`, `js/app.js`, `js/ansichten/formular.js`, `js/ansichten/einstellungen.js`, `js/ansichten/teile.js`, `js/sprachen/de.js`, `js/sprachen/sq.js`, `css/style.css`, `sw.js`, `tests/rabatt.test.js`
+
+**Data:** New item field `rette` (default `false`), stored next to the existing type `angebot`. Older versions ignore it and show "offer −30 %". Aldi items already saved with a coupon or percentage stay as they are until someone changes them. Moving an item with a coupon or percentage to Aldi in the form removes that discount.
+
+**Tested:**
+- `npm test` with the Firestore emulator: 77 passed, 0 failed, 0 skipped
+- In Chromium at phone width with made-up data, both languages, light and dark: Aldi, Lidl, Netto and Kaufland, items from before this update, moving an item to Aldi, editing afterwards; all existing browser tests pass
+- Update from version 15 and going back to it: stored items unchanged both ways
+
+**Open:** Not tested on a real iPhone. Albanian hint "skadon shpejt" needs a check by the owner.
+
+**Roll back to:** `einkaufsliste-15` (commit `0d4ebb3`)
+
 ## Version `einkaufsliste-15` – 2026-12-28
 
 **Goal:** Swiping to delete should feel smooth. The red button used to jump back the moment the finger was lifted.

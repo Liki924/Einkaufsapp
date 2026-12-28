@@ -1,4 +1,4 @@
-import { ARTEN, brauchtApp, hatPreisrabatt, leseEuro, leseProzent, reihenfolge, zeigeEuro, zeigeZahl } from '../logik.js';
+import { ARTEN, brauchtApp, hatPreisrabatt, leseEuro, leseProzent, rabattWahl, reihenfolge, zeigeEuro, zeigeZahl } from '../logik.js';
 import { esc, kopfzeile } from './teile.js';
 
 export function abtWahl(z, f) {
@@ -22,7 +22,7 @@ export function werte(z, f) {
   const { t } = z, laden = z.laeden.find(l => l.id === f.laden) ?? { id: 'allgemein', name: t('allgemein') };
   const prozent = hatPreisrabatt(f.art) && f.wie === 'prozent' && leseProzent(String(f.prozent)), ab = brauchtApp(f.art) && leseEuro(f.ab);
   return {
-    rabatt: f.art === 'normal' || f.laden === 'allgemein' ? t('keiner') : [t(f.art), prozent && `${zeigeZahl(prozent)} %`, ab && t('ab', { x: zeigeEuro(ab) })].filter(Boolean).join(', '),
+    rabatt: f.art === 'normal' || f.laden === 'allgemein' ? t('keiner') : [t(f.rette ? 'rette' : f.art), prozent && `${zeigeZahl(prozent)} %`, ab && t('ab', { x: zeigeEuro(ab) })].filter(Boolean).join(', '),
     abteilung: reihenfolge(laden, z.abteilungen).includes(f.abt) ? z.abt(f.abt, laden.id) : '–',
     notiz: f.notiz.trim() || '–', foto: f.bildNeu || f.bild ? t('dabei') : '–', wo: laden.name, wann: t(f.wann)
   };
@@ -30,7 +30,7 @@ export function werte(z, f) {
 
 // f: Entwurf des Artikels. Mit f.id wird geändert, ohne wird neu eingetragen. f.sofort: Spontankauf, nur das Nötigste.
 export function formular(z, f) {
-  const { t } = z, laden = z.laeden.find(l => l.id === f.laden), neu = !f.id, kg = f.einheit === 'kg';
+  const { t } = z, laden = z.laeden.find(l => l.id === f.laden), neu = !f.id, kg = f.einheit === 'kg', da = rabattWahl(f);
   const knoepfe = (feld, werte) => werte.map(([w, name]) => `<button type="button" data-a="setz" data-feld="${feld}" data-id="${esc(w)}" aria-pressed="${f[feld] === w}">${esc(name)}</button>`).join('');
   const wahl = (feld, werte, klasse = '', name = feld) => `<div class="wahl ${klasse}" role="group" aria-labelledby="l-${name}">${knoepfe(feld, werte)}</div>`;
   const lab = (feld, k) => `<p class="lab" id="l-${feld}">${t(k)}</p>`;
@@ -44,10 +44,11 @@ export function formular(z, f) {
   <div class="kls">
   ${neu ? '' : `${klapp('wo', 'laden', wahl('laden', [['allgemein', t('allgemein')], ...z.laeden.map(l => [l.id, l.name])], '', 'wo'))}${klapp('wann', 'wannK', wahl('wann', ['diese', 'naechste'].map(w => [w, t(w)]), 'gleich'))}`}
   ${klapp('abteilung', 'abt', `<div class="wahl" id="f-abt" role="group" aria-labelledby="l-abteilung">${abtWahl(z, f)}</div>`)}
-  ${klapp('rabatt', 'rabatt', `${wahl('art', ARTEN.map(a => [a, t(a)]), 'zwei', 'rabatt')}
-  <div id="f-wieviel" ${hatPreisrabatt(f.art) ? '' : 'hidden'}>${lab('wie', 'wieF')}${wahl('wie', [['preis', t('wiePreis')], ['prozent', t('wieProzent')]], 'gleich')}
-  <div class="zwei" id="f-prozente" ${f.wie === 'prozent' ? '' : 'hidden'}><div class="pz"><label for="f-prozent">${t('prozentF')}</label><input id="f-prozent" inputmode="decimal" maxlength="5" autocomplete="off" value="${esc(f.prozent)}"></div><div class="zahlst"><p class="lab">${t('duZahlst')}</p><output id="f-zahlst" for="f-preis f-prozent">–</output></div></div></div>
-  <div id="f-coupon" ${brauchtApp(f.art) ? '' : 'hidden'}>${lab('aktiv', 'aktivF')}${wahl('aktiv', [['ja', t('aktivJa')], ['nein', t('aktivNein')]], 'gleich')}
+  ${klapp('rabatt', 'rabatt', `<div class="wahl zwei" role="group" aria-labelledby="l-rabatt">${ARTEN.map(a => `<button type="button" data-a="setz" data-feld="art" data-id="${a}" aria-pressed="${f.art === a && !f.rette}" ${da.arten.includes(a) ? '' : 'hidden'}>${t(a)}</button>`).join('')}</div>
+  ${da.rette ? `<button type="button" class="rette" data-a="rette" aria-pressed="${!!f.rette}"><b>${t('rette')}</b> ${t('retteHilf')}</button>` : ''}
+  <div id="f-wieviel" ${da.wie ? '' : 'hidden'}>${lab('wie', 'wieF')}${wahl('wie', [['preis', t('wiePreis')], ['prozent', t('wieProzent')]], 'gleich')}</div>
+  <div class="zwei" id="f-prozente" ${da.prozent ? '' : 'hidden'}><div class="pz"><label for="f-prozent">${t('prozentF')}</label><input id="f-prozent" inputmode="decimal" maxlength="5" autocomplete="off" value="${esc(f.prozent)}"></div><div class="zahlst"><p class="lab">${t('duZahlst')}</p><output id="f-zahlst" for="f-preis f-prozent">–</output></div></div>
+  <div id="f-coupon" ${da.coupon ? '' : 'hidden'}>${lab('aktiv', 'aktivF')}${wahl('aktiv', [['ja', t('aktivJa')], ['nein', t('aktivNein')]], 'gleich')}
   <label for="f-ab">${t('abF')}</label><input id="f-ab" inputmode="decimal" maxlength="10" autocomplete="off" placeholder="${esc(t('abPh'))}" value="${esc(f.ab)}"></div>`, f.laden === 'allgemein' ? 'hidden' : '')}
   ${f.sofort ? '' : `${klapp('notiz', 'notiz', `<input id="f-notiz" aria-labelledby="l-notiz" maxlength="60" autocomplete="off" placeholder="${esc(t('notizPh'))}" value="${esc(f.notiz)}">`)}
   ${klapp('foto', 'foto', `<p class="hilf">${t('fotoHilf')}</p><div id="f-bild">${bildFeld(z, f)}</div>`)}`}

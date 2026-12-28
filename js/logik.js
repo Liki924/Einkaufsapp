@@ -3,7 +3,7 @@
 // Reihenfolge = Standardweg durch den Laden. Die ids stehen in den Daten: nicht umbenennen.
 export const ABTEILUNGEN = ['obst', 'brot', 'fruehstueck', 'backen', 'grund', 'gewuerz', 'fleisch', 'kuehl', 'tiefkuehl', 'suess', 'getraenke', 'drogerie', 'haushalt', 'nonfood', 'sonst'];
 export const ARTEN = ['normal', 'angebot', 'coupon', 'gratis'];
-export const LEER = { preis: null, notiz: '', art: 'normal', abt: 'sonst', menge: 1, kg: false, prozent: null, grund: null, vorrat: false, ab: null, aktiv: false, spontan: false, jede: false, heimat: null, bild: null, done: false, erlWoche: null, erlLaden: null, erlTs: null };
+export const LEER = { preis: null, notiz: '', art: 'normal', abt: 'sonst', menge: 1, kg: false, prozent: null, grund: null, rette: false, vorrat: false, ab: null, aktiv: false, spontan: false, jede: false, heimat: null, bild: null, done: false, erlWoche: null, erlLaden: null, erlTs: null };
 export const START_LAEDEN = ['Netto', 'Lidl', 'Aldi', 'Kaufland'].map(name => ({ id: name.toLowerCase(), name, app: name === 'Lidl' ? 'Lidl Plus' : '' }));
 
 // Coupon und Gratis laufen über die App des Ladens: vorher aktivieren, an der Kasse vorzeigen
@@ -11,6 +11,21 @@ export const brauchtApp = art => art === 'coupon' || art === 'gratis';
 // „Gratis dazu“ macht nichts billiger
 export const hatPreisrabatt = art => art === 'angebot' || art === 'coupon';
 export const couponTeil = (art, ab, aktiv) => brauchtApp(art) ? { ab: ab ?? null, aktiv: !!aktiv } : { ab: null, aktiv: false };
+// Aldi hat keine Coupons in einer App, und im Prospekt stehen dort Preise und keine Prozente
+export const ohneApp = ladenId => ladenId === 'aldi';
+// „Rette mich“: kurz vor Ablauf günstiger, gespeichert als Angebot mit rette: true. Was meistens draufsteht, sonst schreibt man es rein.
+export const RETTE_PROZENT = { aldi: 30, lidl: 20 };
+// Was beim Rabatt zur Wahl steht. f.war: wie der Artikel gespeichert ist, das bleibt in seinem Laden wählbar
+export function rabattWahl(f) {
+  const war = f.war?.laden === f.laden ? f.war : {}, schlicht = ohneApp(f.laden);
+  return {
+    arten: ARTEN.filter(a => !schlicht || !brauchtApp(a) || a === war.art),
+    rette: !!(f.sofort || f.war?.rette),
+    wie: hatPreisrabatt(f.art) && !f.rette && (!schlicht || !!war.prozent),
+    prozent: hatPreisrabatt(f.art) && f.wie === 'prozent',
+    coupon: brauchtApp(f.art)
+  };
+}
 export function kassenCoupons(wagen) {
   const c = wagen.filter(a => brauchtApp(a.art));
   return { bereit: c.filter(a => a.aktiv), fehlt: c.filter(a => !a.aktiv) };
@@ -123,7 +138,7 @@ export const ladenVon = (a, laeden) => laeden.some(l => l.id === a.laden) ? a.la
 export const einkaufsArtikel = (artikel, ladenId, start = Infinity) => artikel.filter(a =>
   (a.laden === ladenId || a.laden === 'allgemein') && !(a.nichtIn === ladenId && a.nichtTs >= start));
 // Hier ausverkauft: Rabatt und Notiz dazu galten nur in diesem Laden
-export const verlege = (a, nach, hier, ts) => ({ ...a, laden: nach, art: 'normal', notiz: a.art === 'normal' ? a.notiz : '', preis: a.art === 'normal' ? a.preis ?? null : null, prozent: null, grund: null, ab: null, aktiv: false, heimat: a.jede ? a.heimat ?? a.laden : null, nichtIn: hier, nichtTs: ts });
+export const verlege = (a, nach, hier, ts) => ({ ...a, laden: nach, art: 'normal', rette: false, notiz: a.art === 'normal' ? a.notiz : '', preis: a.art === 'normal' ? a.preis ?? null : null, prozent: null, grund: null, ab: null, aktiv: false, heimat: a.jede ? a.heimat ?? a.laden : null, nichtIn: hier, nichtTs: ts });
 
 export const hakeAb = (a, jetzt, ladenId, ts) => ({ ...a, done: true, erlWoche: jetzt, erlLaden: ladenId, erlTs: ts });
 export const machAuf = a => ({ ...a, done: false, erlWoche: null, erlLaden: null, erlTs: null });
