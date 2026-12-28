@@ -3,6 +3,7 @@ import { mitSprache } from './sprachen/index.js';
 import { uebersetze } from './sprachen/uebersetzer.js';
 import { oeffne } from './daten/speicher.js';
 import * as Liste from './ansichten/liste.js';
+import { couponName, couponSeite, wocheVon } from './ansichten/coupon.js';
 import * as Einkauf from './ansichten/einkauf.js';
 import { abtWahl, bildFeld, formular, fuss, mengeLabel, preisPh, wegFrage, werte } from './ansichten/formular.js';
 import { verlauf } from './ansichten/verlauf.js';
@@ -554,6 +555,18 @@ function neuerLaden(e) {
   pfad.length ? zeichne($('blatt').scrollTop) : zu();
 }
 
+const tauscheCoupon = (id, alt, neu) => setzeHaus({ laeden: laeden.map(l => l.id === id ? L.setzeCoupon(l, alt, neu, L.montag()) : l) });
+function speichereCoupon(e) {
+  e.preventDefault();
+  const f = entwurf, sagt = (k, id) => { $('c-sagt').textContent = t(k); $('c-sagt').classList.add('f'); if (id) $(id).focus(); };
+  const wert = L.leseEuro($('c-wert').value), ab = L.leseEuro($('c-ab').value), woche = f.wann === 'naechste' ? L.plusWochen(L.montag(), 1) : L.montag();
+  if (!wert) return sagt('fEuro', 'c-wert');
+  if (ab === undefined) return sagt('fEuro', 'c-ab');
+  if (woche !== f.alt && L.couponDer(ladenMit(f.laden), woche)) return sagt('ekDa');
+  tauscheCoupon(f.laden, f.alt, { woche, wert, ab, aktiv: f.aktiv === 'ja' });
+  zu();
+}
+
 async function meldeAn(e) {
   e.preventDefault();
   $('a-sagt').textContent = '';
@@ -731,6 +744,21 @@ const AKTION = {
     blatt(formular(zustand(), entwurf));
     zeigeZahlst();
   },
+  ekneu(d) { entwurf = { laden: d.id, wann: ansicht, aktiv: 'nein', alt: null }; blatt(couponSeite(zustand(), ladenMit(d.id), entwurf)); $('c-wert').focus({ preventScroll: true }); },
+  ek(d) {
+    const alt = wocheVon(zustand()), c = L.couponDer(ladenMit(d.id), alt);
+    if (!c) return;
+    entwurf = { ...c, laden: d.id, wann: ansicht, aktiv: c.aktiv ? 'ja' : 'nein', alt };
+    blatt(couponSeite(zustand(), ladenMit(d.id), entwurf));
+  },
+  ekwahl(d) { entwurf[d.feld] = d.id; druecke(d.feld, d.id); $('c-sagt').textContent = ''; },
+  ekweg() {
+    const { laden, alt } = entwurf, c = L.couponDer(ladenMit(laden), alt);
+    tauscheCoupon(laden, alt, null);
+    zu();
+    if (c) sag(t('geloescht', { x: couponName(t, c) }), () => tauscheCoupon(laden, alt, c));
+  },
+  ekaktiv() { const id = geraet.einkauf.laden, c = L.couponDer(ladenMit(id), L.montag()); if (c) tauscheCoupon(id, c.woche, { ...c, aktiv: true }); },
   abmenge(d) { entwurf.abMenge = Math.max(1, Math.min(99, entwurf.abMenge + Number(d.id))); zeigeAbMenge(); zeigeWerte(); },
   setz(d) {
     entwurf[d.feld] = d.id;
@@ -844,14 +872,15 @@ const AKTION = {
     sag(t('verlegt', { x: zeigName(a), y: name }), () => zurueck(d.id, a));
   },
   beenden() {
-    const { offen, wagen } = Einkauf.lage(zustand());
+    const z = zustand(), { offen, wagen } = Einkauf.lage(z), id = geraet.einkauf.laden, c = geraet.einkauf.schritt === 'kasse' && Einkauf.couponAnKasse(z), benutzt = !!c?.gilt && c.aktiv;
     merke({ einkauf: null });
+    if (benutzt) tauscheCoupon(id, c.woche, null); // gilt nur einmal
     zu();
     sperre?.release();
     ansicht = 'diese';
     zeige();
     scrollTo(0, 0);
-    sag(t('ende', { a: wagen.length, b: offen.length }));
+    sag([t('ende', { a: wagen.length, b: offen.length }), benutzt && t('ekBenutzt')].filter(Boolean).join(' '));
   },
 
   zu,
@@ -932,7 +961,7 @@ document.addEventListener('click', e => {
   if (feld) { e.preventDefault(); k.open = true; feld.focus(); }
   zeigeGanz(k.id.slice(2));
 });
-document.addEventListener('submit', e => ({ 'f-artikel': trageEin, 'f-ware': speichereWare, 'f-regal': regalpreis, 'f-laden': neuerLaden, 'f-abteilung': abteilungDazu, 'f-abtname': abteilungNennen, 'f-login': meldeAn, 'f-tresor': macheWeiter, 'f-dicht': macheWeiter })[e.target.id]?.(e));
+document.addEventListener('submit', e => ({ 'f-artikel': trageEin, 'f-ware': speichereWare, 'f-regal': regalpreis, 'f-laden': neuerLaden, 'f-ek': speichereCoupon, 'f-abteilung': abteilungDazu, 'f-abtname': abteilungNennen, 'f-login': meldeAn, 'f-tresor': macheWeiter, 'f-dicht': macheWeiter })[e.target.id]?.(e));
 document.addEventListener('input', e => {
   if (e.target.id === 'f-name') { schlageVor(); if (e.target.form.querySelector('.warn')) zeigeFuss(); }
   if (e.target.id === 's-name') merke({ name: e.target.value.trim() });

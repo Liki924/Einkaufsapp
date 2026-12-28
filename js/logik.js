@@ -192,6 +192,16 @@ export function schaetzung(offen, artikel, ladenId) {
   return { summe: cent / 100, ohne };
 }
 
+// Coupon auf den ganzen Einkauf. Steht beim Laden: coupons: [{woche, wert, ab, aktiv}], höchstens einer je Woche
+export const couponDer = (laden, woche) => (laden.coupons ?? []).find(c => c.woche === woche) ?? null;
+// Tauscht den Coupon der Woche alt gegen neu (null: nur weg). Vergangene Wochen fliegen dabei raus.
+export const setzeCoupon = (laden, alt, neu, jetzt) => ({ ...laden, coupons: [...(laden.coupons ?? []).filter(c => c.woche !== alt && c.woche >= jetzt), ...(neu ? [neu] : [])] });
+// fehlt: wie viel Euro bis zum Mindesteinkauf, weniger: was der Coupon abzieht
+export function couponStand(c, { summe, ohne }) {
+  const fehlt = Math.max(0, Math.round((c.ab ?? 0) * 100 - summe * 100) / 100);
+  return { summe, ohne, fehlt, weniger: fehlt ? 0 : Math.min(c.wert, summe) };
+}
+
 export function verschiebe(liste, i, um) {
   const neu = [...liste], [x] = neu.splice(i, 1);
   neu.splice(Math.max(0, Math.min(neu.length, i + um)), 0, x);

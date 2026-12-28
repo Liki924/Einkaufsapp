@@ -1,5 +1,6 @@
 import { alsDatum, artikelDerWoche, gruppiere, istAlt, ladenVon, mengeText, plusWochen, preisUndNotiz, reihenfolge, schaetzung, zeigeEuro } from '../logik.js';
 import { vollBei } from '../vorrat.js';
+import { abzug, inDerListe } from './coupon.js';
 import { PLUS, REGLER, TEILEN, esc, rabattName, zeile } from './teile.js';
 
 const spanne = w => {
@@ -32,19 +33,21 @@ export function teilText(z) {
 function kosten(z, offen) {
   const { t } = z, { summe, ohne } = schaetzung(offen, z.artikel);
   if (!summe) return `<p class="kosten"><small>${t('kostenLeer')}</small></p>`;
-  return `<p class="kosten"><b>${t('kosten', { x: zeigeEuro(summe) })}</b>${ohne ? `<small>${ohne === 1 ? t('kostenOhne1') : t('kostenOhne', { n: ohne })}</small>` : ''}</p>`;
+  const weniger = abzug(z, offen);
+  return `<p class="kosten"><b>${t('kosten', { x: zeigeEuro(Math.round((summe - weniger) * 100) / 100) })}</b>${weniger ? `<small>${t('ekWeniger', { x: zeigeEuro(weniger) })}</small>` : ''}${ohne ? `<small>${ohne === 1 ? t('kostenOhne1') : t('kostenOhne', { n: ohne })}</small>` : ''}</p>`;
 }
 
 export function liste(z) {
   const { t } = z, diese = z.ansicht === 'diese';
   const da = artikelDerWoche(z.artikel, z.ansicht, z.jetzt), offen = da.filter(a => !a.done), fertig = da.filter(a => a.done);
   const bereich = (laden, name) => {
-    const hier = offen.filter(a => ladenVon(a, z.laeden) === laden.id), auf = z.offen[laden.id] ?? hier.length > 0, id = esc(laden.id);
+    const hier = offen.filter(a => ladenVon(a, z.laeden) === laden.id), id = esc(laden.id);
+    const coupon = laden.id === 'allgemein' ? '' : inDerListe(z, laden, hier), auf = z.offen[laden.id] ?? (hier.length > 0 || !!coupon);
     const plusText = laden.id === 'allgemein' ? t('plusA') : t('plus', { x: esc(name) });
     return `<section class="bereich"><div class="bk"><button data-a="klapp" data-id="${id}" aria-expanded="${auf}"><i class="pf"></i><h2>${esc(name)}</h2><span class="z">${hier.length || t('leer')}</span></button>
     <button class="plus" data-a="neu" data-id="${id}" aria-label="${plusText}">${PLUS}</button></div>
-    ${auf ? `<div class="in-b">${gruppiere(hier, reihenfolge(laden, z.abteilungen)).map(([abt, l]) => `<div class="abt"><h3>${esc(z.abt(abt, laden.id))}</h3><button data-a="neu" data-id="${id}" data-abt="${abt}" aria-label="${plusText}, ${esc(z.abt(abt, laden.id))}">${PLUS}</button></div>${l.map(a => zeile(t, a, { haken: diese, alt: istAlt(a, z.jetzt), voll: vollBei(z.bestand, a.name) })).join('')}`).join('')
-      || `<button class="link" data-a="neu" data-id="${id}">${plusText}</button>`}</div>` : ''}</section>`;
+    ${auf ? `<div class="in-b">${coupon || ''}${gruppiere(hier, reihenfolge(laden, z.abteilungen)).map(([abt, l]) => `<div class="abt"><h3>${esc(z.abt(abt, laden.id))}</h3><button data-a="neu" data-id="${id}" data-abt="${abt}" aria-label="${plusText}, ${esc(z.abt(abt, laden.id))}">${PLUS}</button></div>${l.map(a => zeile(t, a, { haken: diese, alt: istAlt(a, z.jetzt), voll: vollBei(z.bestand, a.name) })).join('')}`).join('')
+      || `<button class="link" data-a="neu" data-id="${id}">${plusText}</button>`}${coupon === null ? `<br><button class="link" data-a="ekneu" data-id="${id}">${t('ekNeu')}</button>` : ''}</div>` : ''}</section>`;
   };
   return `${diese && offen.length ? `${kosten(z, offen)}${z.einkauf ? '' : `<button class="main" data-a="start">${t('start')}</button>`}` : ''}
   ${bereich({ id: 'allgemein' }, t('allgemein'))}${z.laeden.map(l => bereich(l, l.name)).join('')}

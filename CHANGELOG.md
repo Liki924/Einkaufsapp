@@ -2,6 +2,32 @@
 
 Newest entry first. Updates before this file existed are only in the commit history.
 
+## Version `einkaufsliste-19` – 2026-12-28
+
+**Goal:** Stores hand out coupons for the whole purchase ("5 € off from 40 €"). They could not be entered, and nobody could see how much was missing to reach the minimum.
+
+**Changed:**
+- Each store has a link "coupon for the whole purchase" with amount, minimum purchase, week and, except at Aldi, whether it is activated in the app. One coupon per store and week
+- The list shows the coupon below the store name with roughly how much is missing. Only that store's items count, not "Allgemein"
+- Once the minimum is reached, the estimate and the store selection subtract the coupon
+- Shopping mode shows the same in the header, there including the items from "Allgemein" to buy in this store
+- Checkout: reminder to activate and show the coupon, or how much is missing. Only items in the cart count
+- After a checkout where the coupon applied it is removed. Otherwise it disappears after its week
+
+**Files:** `js/logik.js`, `js/app.js`, `js/ansichten/coupon.js` (new), `js/ansichten/liste.js`, `js/ansichten/einkauf.js`, `js/sprachen/de.js`, `js/sprachen/sq.js`, `css/style.css`, `sw.js`, `tests/coupon.test.js` (new)
+
+**Data:** New optional field `coupons` inside each store. Existing stores are not changed until someone adds a coupon. Older versions do not show coupons but keep them when stores are saved. No new rules needed.
+
+**Tested:**
+- `npm test` with the Firestore emulator: 86 passed, 0 failed, 0 skipped
+- In Chromium at phone width with made-up data, both languages, light and dark, with a simulated keyboard: adding, editing, deleting, both weeks, shopping, checkout, week change
+- This version and `einkaufsliste-15` writing to the same data in turns: coupon kept
+- All existing browser tests pass, except one run of the "Rette mich" test. The cause is an older problem, fixed in the next version
+
+**Open:** Not tested on a real iPhone. The amount is an estimate: deposit and excluded goods are not known. The Albanian texts have not been checked by a native speaker.
+
+**Roll back to:** `einkaufsliste-18` (commit `80554d8`)
+
 ## Version `einkaufsliste-18` – 2026-12-28
 
 **Goal:** Offers like "33 % off each if you buy 2" could not be entered. The app showed the lower price even for a single piece.

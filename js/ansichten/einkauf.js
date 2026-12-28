@@ -1,5 +1,6 @@
 // Einkaufsmodus: drei Schritte, je ein Bildschirm. liste (einsammeln), klaeren (was fehlt?), kasse (App vorzeigen).
-import { artikelDerWoche, einkaufsArtikel, gruppiere, istAlt, kassenCoupons, ladenVon, mengeFehlt, mengeText, reihenfolge, preisUndNotiz, schaetzung, zeigeEuro, zeigeZahl } from '../logik.js';
+import { artikelDerWoche, einkaufsArtikel, gruppiere, istAlt, kassenCoupons, ladenVon, mengeFehlt, mengeText, reihenfolge, ohneApp, preisUndNotiz, schaetzung, zeigeEuro, zeigeZahl } from '../logik.js';
+import { couponName, standText, standVon, summeText } from './coupon.js';
 import { HAKEN, PLUS, RUECK, ZU, abWert, anzahl, bildKnopf, esc, kopfzeile, rabattName } from './teile.js';
 
 // Was in diesem Laden zu holen ist, und was seit dem Start im Wagen liegt
@@ -12,6 +13,12 @@ export function lage(z) {
   return { offen, wagen, fehlt };
 }
 const laden = z => z.laeden.find(l => l.id === z.einkauf.laden);
+// Beim Einsammeln zählt, was man noch holen will. An der Kasse nur, was im Wagen liegt.
+const standHier = (z, sachen) => standVon(z, laden(z), z.jetzt, sachen);
+export function couponAnKasse(z) {
+  const s = standHier(z, lage(z).wagen);
+  return s && { ...s, gilt: !s.fehlt && s.summe + s.ohne > 0, aktiv: s.aktiv || ohneApp(laden(z).id) };
+}
 const nameMitMenge = a => `${a.kg || a.menge > 1 ? `<span class="mal">${mengeText(a, '×')}</span> ` : ''}${esc(a.zeig)}`;
 const eingetragen = a => a.zusatz ? `<small class="orig">${esc(a.zusatz)}</small>` : '';
 
@@ -27,11 +34,11 @@ function rabatt(z, a) {
 const nochOffen = (t, n) => n === 0 ? t('allesDa') : n === 1 ? t('noch1') : t('nochN', { n });
 
 export function kopf(z) {
-  const { t } = z, { offen } = lage(z), n = offen.length, schritt = z.einkauf.schritt;
+  const { t } = z, { offen, wagen } = lage(z), n = offen.length, schritt = z.einkauf.schritt, s = schritt ? null : standHier(z, [...offen, ...wagen]);
   const [gross, klein] = schritt === 'klaeren' ? [t('fehltNoch'), esc(laden(z).name)]
     : schritt === 'kasse' ? [t('anKasse'), esc(laden(z).name)]
     : [esc(laden(z).name), nochOffen(t, n)];
-  return `<div class="in"><div class="top"><button class="rund" data-a="pause" aria-label="${t('pause')}">${RUECK}</button><h1>${gross}</h1></div><div class="top unter"><p class="gross">${klein}</p>${schritt ? '' : `<button data-a="start">${t('andererLaden')}</button>`}</div></div>`;
+  return `<div class="in"><div class="top"><button class="rund" data-a="pause" aria-label="${t('pause')}">${RUECK}</button><h1>${gross}</h1></div><div class="top unter"><p class="gross">${klein}</p>${schritt ? '' : `<button data-a="start">${t('andererLaden')}</button>`}</div>${s ? `<p class="ekk">${[couponName(t, s), standText(t, s)].filter(Boolean).join(': ')}</p>` : ''}</div>`;
 }
 // Während der Pause über der Leiste im Hauptbildschirm
 export function fortsetzen(z) {
@@ -63,12 +70,15 @@ function klaeren(z) {
 
 export const appName = (t, l) => l.app || t('appVon', { x: l.name });
 function kasse(z) {
-  const { t } = z, { bereit, fehlt } = kassenCoupons(lage(z).wagen), app = esc(appName(t, laden(z)));
-  if (!bereit.length && !fehlt.length) return `<p class="satz">${t('keinCoupon')}</p>`;
+  const { t } = z, { bereit, fehlt } = kassenCoupons(lage(z).wagen), app = esc(appName(t, laden(z))), s = couponAnKasse(z);
+  const zuWenig = s?.fehlt ? `<p class="satz">${t('ekFehlt', { x: zeigeEuro(s.wert), y: zeigeEuro(s.fehlt) })}</p><p class="hilf">${summeText(t, s)}</p>` : '';
+  const ganz = knopf => `<div class="gilt"><div><b>${t('ekGanz', { x: zeigeEuro(s.wert) })}</b>${s.ab ? `<p class="abwert">${t('ab', { x: zeigeEuro(s.ab) })}</p>` : ''}<small>${summeText(t, s)}</small></div>${knopf}</div>`;
+  const ersNoch = s?.gilt && !s.aktiv, mitApp = bereit.length || fehlt.length || !ohneApp(laden(z).id);
+  if (!bereit.length && !fehlt.length && !s?.gilt) return zuWenig || `<p class="satz">${t('keinCoupon')}</p>`;
   const reihe = (a, knopf) => `<div class="gilt"><div><b>${nameMitMenge(a)}</b>${eingetragen(a)}<small>${rabattName(t, { ...a, ab: null })}${mitDoppelpunkt(t, a)}</small>${a.ab ? `<p class="abwert">${t('giltAb', { x: esc(abWert(t, a).trim()) })}</p>` : ''}</div>${knopf}</div>`;
-  return `${fehlt.length ? `<p class="satz">${t('ersAktivieren', { x: app })}</p>${fehlt.map(a => reihe(a, `<button class="main" data-a="aktiviert" data-id="${esc(a.id)}" aria-label="${esc(a.zeig)}: ${t('istAktiv')}">${t('istAktiv')}</button>`)).join('')}` : ''}
-  <div class="bon"><h2>${t('zeigApp', { x: app })}</h2><p>${t('zeigAppK')}</p></div>
-  ${bereit.length ? `<p class="satz">${t('damitGilt')}</p>${bereit.map(a => reihe(a, `<i class="ok">${HAKEN}</i>`)).join('')}` : ''}`;
+  return `${zuWenig}${fehlt.length || ersNoch ? `<p class="satz">${t('ersAktivieren', { x: app })}</p>${ersNoch ? ganz(`<button class="main" data-a="ekaktiv" aria-label="${t('ekGanz', { x: zeigeEuro(s.wert) })}: ${t('istAktiv')}">${t('istAktiv')}</button>`) : ''}${fehlt.map(a => reihe(a, `<button class="main" data-a="aktiviert" data-id="${esc(a.id)}" aria-label="${esc(a.zeig)}: ${t('istAktiv')}">${t('istAktiv')}</button>`)).join('')}` : ''}
+  <div class="bon"><h2>${mitApp ? t('zeigApp', { x: app }) : t('ekZeig')}</h2>${mitApp ? `<p>${t('zeigAppK')}</p>` : ''}</div>
+  ${bereit.length || (s?.gilt && s.aktiv) ? `<p class="satz">${t('damitGilt')}</p>${s?.gilt && s.aktiv ? ganz(`<i class="ok">${HAKEN}</i>`) : ''}${bereit.map(a => reihe(a, `<i class="ok">${HAKEN}</i>`)).join('')}` : ''}`;
 }
 
 export const einkauf = z => (z.einkauf.schritt === 'klaeren' ? klaeren : z.einkauf.schritt === 'kasse' ? kasse : einsammeln)(z);
@@ -76,7 +86,7 @@ export const einkauf = z => (z.einkauf.schritt === 'klaeren' ? klaeren : z.einka
 export function leiste(z) {
   const { t } = z, s = z.einkauf.schritt;
   // Solange ein Coupon nicht aktiviert ist, ist das der nächste Schritt und nicht das Beenden
-  const ende = s === 'kasse' && kassenCoupons(lage(z).wagen).fehlt.length ? 'sec' : '';
+  const c = s === 'kasse' && couponAnKasse(z), ende = s === 'kasse' && (kassenCoupons(lage(z).wagen).fehlt.length || (c?.gilt && !c.aktiv)) ? 'sec' : '';
   const zurueck = `<button class="main sec" data-a="zurliste">${t('zurListe')}</button>`;
   return `<div class="fuss"><div class="in">${s === 'klaeren' && z.einkauf.woanders ? `<button class="main sec" data-a="dochnicht">${t('zurueckK')}</button>` : s === 'klaeren' ? zurueck : s === 'kasse' ? `${zurueck}<button class="main ${ende}" data-a="beenden">${t('einkaufEnde')}</button>` : `<button class="main sec" data-a="spontan">${PLUS}${t('spontan')}</button><button class="main" data-a="zurkasse">${t('zurKasse')}</button>`}</div></div>`;
 }
@@ -90,7 +100,7 @@ export const regal = ({ t }, a) => `<form id="f-regal" data-id="${esc(a.id)}" no
 export function ladenWahl(z) {
   const { t } = z, offen = artikelDerWoche(z.artikel, 'diese', z.jetzt).filter(a => !a.done);
   return `${kopfzeile(t, t('woBist'))}${z.laeden.map(l => {
-    const hier = offen.filter(a => [l.id, 'allgemein'].includes(ladenVon(a, z.laeden))), { summe, ohne } = schaetzung(hier, z.artikel, l.id);
-    return `<button class="lw" data-a="los" data-id="${esc(l.id)}">${esc(l.name)}<span>${summe ? `<b>${t('etwa', { x: zeigeEuro(summe) })}</b>` : ''}<small>${anzahl(t, hier.length)}${ohne ? `, ${t('ohnePreis', { n: ohne })}` : ''}</small></span></button>`;
+    const hier = offen.filter(a => [l.id, 'allgemein'].includes(ladenVon(a, z.laeden))), { summe: voll, ohne } = schaetzung(hier, z.artikel, l.id), weniger = standVon(z, l, z.jetzt, hier)?.weniger ?? 0, summe = Math.round((voll - weniger) * 100) / 100;
+    return `<button class="lw" data-a="los" data-id="${esc(l.id)}">${esc(l.name)}<span>${summe ? `<b>${t('etwa', { x: zeigeEuro(summe) })}</b>` : ''}<small>${anzahl(t, hier.length)}${ohne ? `, ${t('ohnePreis', { n: ohne })}` : ''}${weniger ? `, ${t('ekMit')}` : ''}</small></span></button>`;
   }).join('')}`;
 }

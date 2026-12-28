@@ -77,6 +77,8 @@ details.erl summary::-webkit-details-marker{display:none}details.erl[open] .pf{t
 .neu{margin-top:12px;padding:0}
 .still{padding:32px 0;text-align:center;color:var(--soft)}
 
+.ek{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:2px 12px;width:100%;min-height:52px;padding:4px 0;border-top:1px solid var(--line);text-align:start}.ek .tag{margin:0}.ek small{color:var(--soft);font-size:16px}
+.ekk{margin-top:10px;font-size:18px;font-weight:600}
 .kosten{margin-bottom:12px}.kosten b{display:block;font-size:26px;line-height:1.2}.kosten small{display:block;color:var(--soft);font-size:15px}
 
 /* Seitenwechsel unten und Inventur */
@@ -186,6 +188,7 @@ input,select,textarea{display:block;width:100%;min-height:52px;margin-top:6px;pa
 @media (max-width:350px){.bt{gap:8px}.bt h2{font-size:24px}#f-preis{padding:0 8px}#f-preis::placeholder{font-size:15px}.sr{width:84px}.sr button{font-size:13px}}
 .sagt{min-height:24px;margin-top:12px;color:var(--ink);font-weight:600}.sagt.f{color:var(--red)}.fest .sagt{min-height:0;margin:0}.fest .sagt:not(:empty){margin:8px 0}
 .unten{display:grid;grid-template-columns:2fr 1fr;gap:8px;margin-top:8px}
+.unten>:only-child{grid-column:1/-1}#f-ek>.fest{margin-top:20px}
 .fest{position:sticky;bottom:0;background:var(--bg);margin:0 -16px;padding:4px 16px 8px;border-top:1px solid var(--line)}
 .e-fest .unten{grid-template-columns:3fr 2fr}.e-fest .main{padding-inline:4px}.griff:focus-visible{outline-offset:-3px}
 .fest .main{transition:background .15s,color .15s}
