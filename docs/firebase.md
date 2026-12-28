@@ -51,7 +51,7 @@ Die Liste des Haushalts bleibt stehen. Soll sie auch weg: in Firestore `haushalt
 
 Jeder Haushalt hat einen eigenen Schlüssel. Er entsteht auf dem Handy und liegt in Firebase nur verschlossen, für jedes Konto einmal mit dessen Passwort (Sammlung `schluessel`). Beim Anmelden schließt das Handy ihn auf und merkt ihn sich bis zum Abmelden.
 
-**Einschalten bei einer bestehenden Liste**, genau in dieser Reihenfolge:
+**Einschalten bei einer bestehenden Liste** geht zurzeit nicht: Der Knopf ist seit `einkaufsliste-14` ausgeblendet, bis die App für andere aufgeht. Ist er wieder da (`einstTeil` in `js/ansichten/tresor.js`), genau in dieser Reihenfolge:
 
 1. Neue Regeln einsetzen (siehe oben, Schritt 3). Die alte App-Version läuft damit weiter.
 2. Neue App-Version hochladen und auf allen Handys des Haushalts einmal mit Internet öffnen.

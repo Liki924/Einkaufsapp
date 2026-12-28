@@ -36,5 +36,6 @@ export const dichtSeite = ({ t, konto }) => `<form id="f-dicht" novalidate>${kop
   <ul class="punkte"><li>${t('dicht1')}</li><li>${t('dicht2')}</li><li>${t('dicht3')}</li></ul>${pwFeld(t, konto)}
   <p class="sagt f" id="x-sagt" role="status"></p><button class="main">${t('dichtAn')}</button></form>`;
 
-export const einstTeil = ({ t, konto }) => konto?.tresor === 'offen' ? `<section><h3>${t('haushalt')}</h3><p class="hilf">${t('dichtJa')}</p><button class="main sec" style="margin-top:12px" data-a="einladen">${t('einladen')}</button><button class="link" data-a="code">${t('codeZeigen')}</button></section>`
-  : konto?.tresor === 'alt' ? `<section><h3>${t('dicht')}</h3><p class="hilf">${t('dichtNein')}</p><button class="main sec" style="margin-top:12px" data-a="dichtseite">${t('dichtAn')}</button></section>` : '';
+// Einschalten bei einer bestehenden Liste steht absichtlich nicht da, bis die App für andere aufgeht: Es lässt sich nicht zurücknehmen.
+// Der Rest ist noch da: Ein Knopf mit data-a="dichtseite" bei konto.tresor 'alt' öffnet dichtSeite.
+export const einstTeil = ({ t, konto }) => konto?.tresor === 'offen' ? `<section><h3>${t('haushalt')}</h3><p class="hilf">${t('dichtJa')}</p><button class="main sec" style="margin-top:12px" data-a="einladen">${t('einladen')}</button><button class="link" data-a="code">${t('codeZeigen')}</button></section>` : '';
