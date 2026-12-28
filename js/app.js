@@ -10,7 +10,8 @@ import * as Einst from './ansichten/einstellungen.js';
 import { login } from './ansichten/login.js';
 import * as Tresor from './ansichten/tresor.js';
 import * as Inventur from './ansichten/inventur.js';
-import { bildGross, esc, kopfzeile, seitenLeiste, vollFrage } from './ansichten/teile.js';
+import { bildGross, esc, kopfzeile, seitenLeiste, vollFrage, wischKnopf } from './ansichten/teile.js';
+import { richteWischenEin, wischt } from './wischen.js';
 import { bestand, gehtAus, vollBei } from './vorrat.js';
 import { istBild, verkleinere } from './bild.js';
 import { ziehe } from './ziehen.js';
@@ -40,6 +41,7 @@ function waren() {
   const offen = new Set(L.artikelDerWoche(artikel ?? [], 'diese', L.montag()).filter(a => !a.done).map(a => L.vergleich(a.name)));
   return bestand(artikel ?? [], vorrat).map(w => ({ ...mitAnzeige(w), offen: offen.has(w.key) }));
 }
+const imLaden = () => !!geraet.einkauf && !geraet.einkauf.pause;
 const zustand = () => ({ artikel: artikel?.map(mitAnzeige), bestand: waren(), seite, laeden, abteilungen, abt, konto, ansicht, t, jetzt: L.montag(), offen: geraet.offen, sprache: geraet.sprache, name: geraet.name, einkauf: geraet.einkauf });
 const abt = (id, ladenId) => L.abtName(id, abteilungen, t, ladenId);
 const ladenMit = id => laeden.find(l => l.id === id) ?? { id: 'allgemein' };
@@ -47,16 +49,18 @@ const reiheIn = id => L.reihenfolge(ladenMit(id), abteilungen);
 const finde = id => artikel.find(a => a.id === id);
 
 function zeige() {
-  if (pause) return;
+  if (gezeigt || wischt()) return;
   const z = zustand();
   document.documentElement.lang = geraet.sprache;
   if (geraet.einkauf && artikel && !laeden.some(l => l.id === geraet.einkauf.laden)) { merke({ einkauf: null }); z.einkauf = null; }
   // Das andere Handy kann inzwischen das Letzte abgehakt haben
   if (z.einkauf?.schritt === 'klaeren' && artikel && !Einkauf.lage(z).fehlt.length) { merke({ einkauf: { ...z.einkauf, schritt: 'kasse' } }); z.einkauf = geraet.einkauf; }
-  const mussRein = speicher?.cloud && konto === null, zeigtCode = !!geraet.codeOffen && konto?.tresor === 'offen', gesperrt = Tresor.gesperrt(konto) || zeigtCode, kauft = !mussRein && !gesperrt && artikel && z.einkauf;
+  const mussRein = speicher?.cloud && konto === null, zeigtCode = !!geraet.codeOffen && konto?.tresor === 'offen', gesperrt = Tresor.gesperrt(konto) || zeigtCode, kauft = !mussRein && !gesperrt && artikel && imLaden();
   document.body.classList.toggle('einkauf', !!kauft);
   const drin = !mussRein && !gesperrt && artikel, zeigtInventur = drin && !kauft && seite === 'inventur';
+  const pausiert = drin && !kauft && z.einkauf;
   document.body.classList.toggle('mitnav', !!drin && !kauft);
+  document.body.classList.toggle('pausiert', !!pausiert);
 
   const h = $('hinweis');
   // Safari und die App auf dem Home-Bildschirm haben getrennte Speicher
@@ -65,7 +69,7 @@ function zeige() {
   h.classList.toggle('schlimm', !!fehler);
 
   const f = document.activeElement?.closest('[data-a]'), war = f && !dlg.open ? { ...f.dataset } : null;
-  $('leiste').innerHTML = kauft ? Einkauf.leiste(z) : drin ? seitenLeiste(z) : '';
+  $('leiste').innerHTML = kauft ? Einkauf.leiste(z) : drin ? seitenLeiste(z, pausiert ? Einkauf.fortsetzen(z) : '') : '';
   if (mussRein || gesperrt) {
     $('kopf').innerHTML = `<div class="in"><div class="top stand"><h1>${t('titel')}</h1></div></div>`;
     // Nur neu zeichnen, wenn sich etwas geändert hat: Sonst ginge Eingetipptes verloren
@@ -86,6 +90,7 @@ function zeige() {
   $('kopf').innerHTML = kauft ? Einkauf.kopf(z) : zeigtInventur ? Inventur.kopf(z) : Liste.kopf(z);
   $('haupt').innerHTML = !artikel ? `<p class="still">${t('laedt')}</p>` : kauft ? Einkauf.einkauf(z) : zeigtInventur ? Inventur.inventur(z) : Liste.liste(z);
   setzeBilderEin();
+  wischenBleibt();
   if (war) [...document.querySelectorAll(`[data-a="${war.a}"]`)].find(b => b.dataset.id === war.id && b.dataset.abt === war.abt && b.dataset.key === war.key)?.focus({ preventScroll: true });
 }
 
@@ -644,12 +649,20 @@ function loesche(a, meldung = 'geloescht', dazu, mit) {
   });
 }
 
+function wischeWeg(id) {
+  const a = finde(id);
+  if (!a?.jede) return loesche(a);
+  entwurf = { id, zeig: zeigName(a), wann: a.woche > L.montag() ? 'naechste' : 'diese' };
+  blatt(`${kopfzeile(t, entwurf.zeig)}${wegFrage(t, entwurf)}`);
+}
+const wischenBleibt = richteWischenEin({ knopf: id => wischKnopf(t, id), loesche: wischeWeg, gezeichnet: () => zeige() });
+
 // Kurz zeigen, dass der Haken sitzt, bevor die Zeile verschwindet. Gespeichert ist sofort.
-let pause = 0;
+let gezeigt = 0;
 function inDenWagen(a) {
   document.querySelector(`.ware[data-id="${CSS.escape(a.id)}"]`)?.classList.add('drin');
-  clearTimeout(pause);
-  pause = setTimeout(() => { pause = 0; zeige(); }, 600);
+  clearTimeout(gezeigt);
+  gezeigt = setTimeout(() => { gezeigt = 0; zeige(); }, 600);
   hakeAb(a, geraet.einkauf.laden);
   sag(t('imWagenM', { x: zeigName(a) }), () => nimmZurueck(a), 4000);
 }
@@ -659,7 +672,7 @@ function schritt(neu) {
   const e = { ...geraet.einkauf, ...neu };
   if (e.schritt === 'klaeren' && !Einkauf.lage({ ...zustand(), einkauf: e }).fehlt.length) e.schritt = 'kasse';
   merke({ einkauf: e });
-  clearTimeout(pause); pause = 0;
+  clearTimeout(gezeigt); gezeigt = 0;
   $('toast').hidden = true;
   zeige();
   scrollTo(0, 0);
@@ -672,7 +685,7 @@ function zurueck(id, a) {
 // Bildschirm bleibt beim Einkaufen an
 let sperre = null;
 async function wach() {
-  if (!geraet.einkauf || document.hidden || sperre || !navigator.wakeLock) return;
+  if (!imLaden() || document.hidden || sperre || !navigator.wakeLock) return;
   try {
     sperre = await navigator.wakeLock.request('screen');
     sperre.addEventListener('release', () => { sperre = null; });
@@ -684,7 +697,7 @@ const AKTION = {
   woche(d) { ansicht = d.id; zeige(); scrollTo(0, 0); },
   klapp(d) { merke({ offen: { ...geraet.offen, [d.id]: event.target.closest('button').getAttribute('aria-expanded') !== 'true' } }); zeige(); },
   neu(d) {
-    entwurf = leer(d.id, { selbst: !!d.abt, abt: d.abt ?? null, wann: geraet.einkauf ? 'diese' : ansicht });
+    entwurf = leer(d.id, { selbst: !!d.abt, abt: d.abt ?? null, wann: ansicht });
     blatt(formular(zustand(), entwurf));
     $('f-name').focus();
   },
@@ -745,6 +758,7 @@ const AKTION = {
     $('blatt').querySelector('.fest').innerHTML = wegFrage(t, entwurf);
     $('blatt').querySelector('.frage button').focus();
   },
+  wischweg(d) { wischeWeg(d.id); },
   // Abgehaktes hat den Eintrag für die nächste Woche schon. Sonst entsteht er jetzt, eine Woche nach dem gelöschten.
   wegeinmal() {
     const a = finde(entwurf.id);
@@ -759,9 +773,9 @@ const AKTION = {
   bildweg() { entwurf.bild = entwurf.bildNeu = null; zeigeBildFeld(); },
   hake(d) {
     const a = finde(d.id);
-    if (geraet.einkauf && !a.done) return inDenWagen(a);
+    if (imLaden() && !a.done) return inDenWagen(a);
     // Doppelt getippt: Die Zeile ist schon abgehakt, steht aber noch oben
-    if (geraet.einkauf && !event.target.closest('.wagen')) return;
+    if (imLaden() && !event.target.closest('.wagen')) return;
     if (!a.done) return hakeAb(a, null);
     // Ohne Nachfolger wurde „Jede Woche“ inzwischen beendet oder läuft mit einem anderen Eintrag weiter
     nimmZurueck({ ...L.machAuf(a), jede: !!nachfolger(a)?.jede });
@@ -769,6 +783,10 @@ const AKTION = {
 
   start() { blatt(Einkauf.ladenWahl(zustand())); },
   los(d) { merke({ einkauf: { laden: d.id, start: Date.now() } }); ansicht = 'diese'; seite = 'liste'; $('toast').hidden = true; zu(); scrollTo(0, 0); wach(); },
+  // Kurz raus aus dem Einkauf. Laden, Schritt und Wagen bleiben gemerkt.
+  pause() { merke({ einkauf: { ...geraet.einkauf, pause: true } }); sperre?.release(); ansicht = 'diese'; seite = 'liste'; $('toast').hidden = true; clearTimeout(gezeigt); gezeigt = 0; zeige(); scrollTo(0, 0); },
+  weiter() { merke({ einkauf: { ...geraet.einkauf, pause: false } }); ansicht = 'diese'; seite = 'liste'; $('toast').hidden = true; zeige(); scrollTo(0, 0); wach(); },
+  abbruch() { blatt(Einkauf.abbruch(t)); },
   aktiviert(d) { speicher.setze({ ...finde(d.id), aktiv: true }); },
   // Ungeplantes im Laden: direkt in den Wagen, oder noch auf die Liste dieses Ladens
   spontan() {
@@ -793,6 +811,7 @@ const AKTION = {
   beenden() {
     const { offen, wagen } = Einkauf.lage(zustand());
     merke({ einkauf: null });
+    zu();
     sperre?.release();
     ansicht = 'diese';
     zeige();

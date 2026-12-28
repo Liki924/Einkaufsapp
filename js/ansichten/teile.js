@@ -20,11 +20,14 @@ export function zeile(t, a, opt) {
     ? `<span class="tag ${a.art} ${opt.alt ? 'alt' : ''}">${rabattName(t, a)}${opt.alt ? `, ${t('alt')}` : brauchtApp(a.art) && !a.aktiv && !a.done ? `, ${t('nichtAktiv')}` : ''}</span>`
     : '';
   const id = esc(a.id), n = esc(a.zeig);
-  return `<div class="row ${a.done ? 'done' : ''}">${opt.haken ? `<button class="chk" data-a="hake" data-id="${id}" aria-label="${t(a.done ? 'zurueck' : 'abhaken', { x: n })}"><i>${HAKEN}</i></button>` : ''}
+  return `<div class="row ${a.done ? 'done' : ''}" data-wisch="${id}">${opt.haken ? `<button class="chk" data-a="hake" data-id="${id}" aria-label="${t(a.done ? 'zurueck' : 'abhaken', { x: n })}"><i>${HAKEN}</i></button>` : ''}
   <button class="txt" data-a="aendern" data-id="${id}"><b>${n}</b>${a.kg || a.menge > 1 ? ` <span class="mg">${mengeText(a, '×')}</span>` : ''}${tag}${info ? `<small>${esc(info)}</small>` : ''}</button>${bildKnopf(t, a)}</div>`;
 }
 
-export const seitenLeiste = ({ t, seite }) => `<nav class="nav"><div class="in">${[['liste', KORB, 'einkaufen'], ['inventur', REGAL, 'inventur']].map(([id, bild, k]) => `<button data-a="seite" data-id="${id}" ${seite === id ? 'aria-current="page"' : ''}>${bild}${t(k)}</button>`).join('')}</div></nav>`;
+// oben: was über den Knöpfen steht
+export const seitenLeiste = ({ t, seite }, oben = '') => `<nav class="nav">${oben}<div class="in">${[['liste', KORB, 'einkaufen'], ['inventur', REGAL, 'inventur']].map(([id, bild, k]) => `<button data-a="seite" data-id="${id}" ${seite === id ? 'aria-current="page"' : ''}>${bild}${t(k)}</button>`).join('')}</div></nav>`;
+
+export const wischKnopf = (t, id) => `<button class="wisch-weg" data-a="wischweg" data-id="${esc(id)}"><span>${t('loeschen')}</span></button>`;
 
 // Nachfrage, wenn etwas Volles auf die Liste soll. ware: Eintrag aus der Inventur
 export function vollFrage(t, ware) {

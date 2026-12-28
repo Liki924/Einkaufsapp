@@ -53,6 +53,11 @@ h1{font-size:clamp(25px,7.8vw,34px);overflow-wrap:anywhere}
 .abt{display:flex;align-items:center;justify-content:space-between;min-height:44px;margin-top:4px;color:var(--soft)}
 .abt h3{font-size:16px;font-weight:600}
 .abt button{flex:none;width:48px;display:grid;place-items:center;color:var(--akz)}.abt svg{width:20px;height:20px}
+/* Wischen nach links: hoch und runter scrollt der Browser, quer gehört der App */
+[data-wisch]{position:relative;touch-action:pan-y pinch-zoom;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.sanft .wisch-weg{transition:width .2s}
+.wisch-weg{position:absolute;inset:0 0 0 auto;z-index:1;width:0;overflow:hidden;min-height:0;background:#b3171e;color:#fff;font-weight:600;font-size:17px;text-align:start;white-space:nowrap}
+.wisch-weg span{display:block;width:112px;text-align:center}.weit .wisch-weg{background:#8a0f15}
 .row{display:flex;align-items:center;gap:12px;min-height:56px;border-top:1px solid var(--line)}
 .chk{flex:none;width:44px;height:56px;display:grid;place-items:center}
 .chk i{display:grid;place-items:center;width:32px;height:32px;border-radius:50%;box-shadow:inset 0 0 0 2.5px var(--akz)}
@@ -74,7 +79,10 @@ details.erl summary::-webkit-details-marker{display:none}details.erl[open] .pf{t
 .kosten{margin-bottom:12px}.kosten b{display:block;font-size:26px;line-height:1.2}.kosten small{display:block;color:var(--soft);font-size:15px}
 
 /* Seitenwechsel unten und Inventur */
-body.mitnav{padding-bottom:calc(110px + env(safe-area-inset-bottom,0px))}
+body.mitnav{padding-bottom:calc(110px + env(safe-area-inset-bottom,0px))}body.pausiert{padding-bottom:calc(192px + env(safe-area-inset-bottom,0px))}
+.weiter{display:flex;align-items:center;gap:10px;width:min(100%,720px);margin:0 auto 8px;padding:4px 16px 0}
+#leiste .weiter .main{display:block;color:#10211a;flex:1;margin:0;min-height:62px;padding:6px 14px;font-size:19px;line-height:1.2}.weiter small{display:block;font-size:15px;font-weight:500;color:inherit}
+#leiste .weiter .rund{flex:none;width:48px;height:48px;min-height:0;border-radius:50%;background:var(--key);color:var(--ink)}
 .nav{position:fixed;inset:auto 0 0;z-index:3;background:var(--bg);border-top:1px solid var(--line);padding:6px 0 calc(8px + env(safe-area-inset-bottom,0px))}
 #leiste .nav .in{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .nav button{display:flex;align-items:center;justify-content:center;gap:9px;min-height:52px;border-radius:12px;font-weight:600;color:var(--soft)}
@@ -84,7 +92,7 @@ body.mitnav{padding-bottom:calc(110px + env(safe-area-inset-bottom,0px))}
 .st [aria-pressed=true]{background:var(--grund);color:#fff;box-shadow:0 0 0 2px var(--akz)}
 
 /* Einkauf: für den kurzen Blick aus der Hand. Große Schrift, ganze Zeile antippbar, Abteilungen wie die Hängeschilder im Laden. */
-.einkauf #kopf{padding-bottom:16px}.einkauf h1{font-size:40px}
+.einkauf #kopf{padding-bottom:16px}.einkauf .top{justify-content:flex-start}.einkauf .unter{justify-content:space-between;margin-top:8px}.einkauf .unter .gross{margin:0}.einkauf h1{font-size:40px}
 .gross{font-size:24px;font-weight:600;margin-top:2px}
 .einkauf #haupt{padding-top:0}
 .schild{position:sticky;top:0;z-index:1;background:var(--bg);padding:18px 0 6px}
@@ -126,7 +134,7 @@ section:not(.wagen) .ware.drin{background:light-dark(#dff2e6,#16331f)}
 
 /* Meldung */
 #toast{position:fixed;inset:auto 12px calc(16px + env(safe-area-inset-bottom,0px));max-width:560px;margin:auto;z-index:4;display:flex;align-items:center;justify-content:space-between;gap:12px;background:var(--ink);color:var(--bg);border-radius:14px;padding:8px 8px 8px 18px;min-height:56px;font-weight:600;overflow-wrap:anywhere}
-.mitnav #toast{bottom:calc(80px + env(safe-area-inset-bottom,0px))}
+.mitnav #toast{bottom:calc(80px + env(safe-area-inset-bottom,0px))}.pausiert #toast{bottom:calc(158px + env(safe-area-inset-bottom,0px))}
 .einkauf #toast{font-size:18px;bottom:calc(104px + env(safe-area-inset-bottom,0px))}
 #toast button{flex:none;border-radius:9px;padding:0 14px;background:var(--bg);color:var(--ink)}
 

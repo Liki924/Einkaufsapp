@@ -1,6 +1,6 @@
 // Einkaufsmodus: drei Schritte, je ein Bildschirm. liste (einsammeln), klaeren (was fehlt?), kasse (App vorzeigen).
 import { artikelDerWoche, einkaufsArtikel, gruppiere, istAlt, kassenCoupons, ladenVon, mengeText, reihenfolge, preisUndNotiz, schaetzung, zeigeEuro, zeigeZahl } from '../logik.js';
-import { HAKEN, PLUS, abWert, anzahl, bildKnopf, esc, kopfzeile, rabattName } from './teile.js';
+import { HAKEN, PLUS, RUECK, ZU, abWert, anzahl, bildKnopf, esc, kopfzeile, rabattName } from './teile.js';
 
 // Was in diesem Laden zu holen ist, und was seit dem Start im Wagen liegt
 export function lage(z) {
@@ -23,17 +23,25 @@ function rabatt(z, a) {
   return `<span class="tag ${a.art} ${alt ? 'alt' : ''}">${rabattName(t, a)}${mitDoppelpunkt(t, a)}${alt ? `, ${t('alt')}` : ''}</span>`;
 }
 
+const nochOffen = (t, n) => n === 0 ? t('allesDa') : n === 1 ? t('noch1') : t('nochN', { n });
+
 export function kopf(z) {
   const { t } = z, { offen } = lage(z), n = offen.length, schritt = z.einkauf.schritt;
   const [gross, klein] = schritt === 'klaeren' ? [t('fehltNoch'), esc(laden(z).name)]
     : schritt === 'kasse' ? [t('anKasse'), esc(laden(z).name)]
-    : [esc(laden(z).name), n === 0 ? t('allesDa') : n === 1 ? t('noch1') : t('nochN', { n })];
-  return `<div class="in"><div class="top"><h1>${gross}</h1>${schritt ? '' : `<button data-a="start">${t('andererLaden')}</button>`}</div><p class="gross">${klein}</p></div>`;
+    : [esc(laden(z).name), nochOffen(t, n)];
+  return `<div class="in"><div class="top"><button class="rund" data-a="pause" aria-label="${t('pause')}">${RUECK}</button><h1>${gross}</h1></div><div class="top unter"><p class="gross">${klein}</p>${schritt ? '' : `<button data-a="start">${t('andererLaden')}</button>`}</div></div>`;
 }
+// Während der Pause über der Leiste im Hauptbildschirm
+export function fortsetzen(z) {
+  const { t } = z, stand = z.einkauf.schritt ? t(z.einkauf.schritt === 'kasse' ? 'anKasse' : 'fehltNoch') : nochOffen(t, lage(z).offen.length);
+  return `<div class="weiter"><button class="main" data-a="weiter">${t('weiter')}<small>${esc(laden(z).name)}: ${stand}</small></button><button class="rund" data-a="abbruch" aria-label="${t('einkaufEnde')}">${ZU}</button></div>`;
+}
+export const abbruch = t => `${kopfzeile(t, t('abbruchT'))}<p class="hilf">${t('abbruchHilf')}</p><div class="unten halb"><button class="main" data-a="beenden">${t('einkaufEnde')}</button><button class="main sec" data-a="rueck">${t('dochKein')}</button></div>`;
 
 function einsammeln(z) {
   const { t } = z, { offen, wagen } = lage(z);
-  const ware = (a, k) => `<div class="wz"><button class="ware ${a.done ? 'drin' : ''}" data-a="hake" data-id="${esc(a.id)}" aria-label="${t(k, { x: esc(a.zeig) })}"><i>${HAKEN}</i><span><b>${nameMitMenge(a)}</b>${eingetragen(a)}${a.done ? (a.spontan ? `<small>${t('spontan')}</small>` : '') : rabatt(z, a)}</span></button>${a.done ? '' : bildKnopf(t, a)}${!a.done && a.prozent && !a.preis ? `<button class="rp" data-a="regal" data-id="${esc(a.id)}" aria-label="${esc(a.zeig)}: ${t('preisRein')}">${t('preisRein')}</button>` : ''}</div>`;
+  const ware = (a, k) => `<div class="wz" data-wisch="${esc(a.id)}"><button class="ware ${a.done ? 'drin' : ''}" data-a="hake" data-id="${esc(a.id)}" aria-label="${t(k, { x: esc(a.zeig) })}"><i>${HAKEN}</i><span><b>${nameMitMenge(a)}</b>${eingetragen(a)}${a.done ? (a.spontan ? `<small>${t('spontan')}</small>` : '') : rabatt(z, a)}</span></button>${a.done ? '' : bildKnopf(t, a)}${!a.done && a.prozent && !a.preis ? `<button class="rp" data-a="regal" data-id="${esc(a.id)}" aria-label="${esc(a.zeig)}: ${t('preisRein')}">${t('preisRein')}</button>` : ''}</div>`;
   return `${gruppiere(offen, reihenfolge(laden(z), z.abteilungen)).map(([abt, l]) => `<section><h2 class="schild"><span>${esc(z.abt(abt, laden(z).id))}</span></h2>${l.map(a => ware(a, 'abhaken')).join('')}</section>`).join('')}
     ${wagen.length ? `<section class="wagen"><h2>${t('wagen')}</h2><p class="hilf">${t('wagenHilf')}</p>${wagen.map(a => ware(a, 'zurueck')).join('')}</section>` : ''}`;
 }
