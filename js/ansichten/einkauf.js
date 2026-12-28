@@ -72,10 +72,6 @@ export function leiste(z) {
   return `<div class="fuss"><div class="in">${s === 'klaeren' && z.einkauf.woanders ? `<button class="main sec" data-a="dochnicht">${t('zurueckK')}</button>` : s === 'klaeren' ? zurueck : s === 'kasse' ? `${zurueck}<button class="main ${ende}" data-a="beenden">${t('einkaufEnde')}</button>` : `<button class="main sec" data-a="spontan">${PLUS}${t('spontan')}</button><button class="main" data-a="zurkasse">${t('zurKasse')}</button>`}</div></div>`;
 }
 
-export const spontan = ({ t }, text = '') => `<form id="f-spontan" novalidate>${kopfzeile(t, t('spontanT'))}
-  <label for="sp-name">${t('name')}</label><input id="sp-name" value="${esc(text)}" maxlength="80" autocomplete="off" enterkeyhint="done" placeholder="${esc(t('spontanPh'))}">
-  <p class="sagt f" id="sp-sagt" role="status"></p><button class="antwort gut">${t('spontanJa')}</button><button type="button" class="antwort" data-a="spontanspaeter">${t('spontanNein')}<small>${t('spontanNeinK')}</small></button></form>`;
-
 // Prozent stehen auf dem Coupon, den Preis dazu erfährt man erst am Regal
 export const regal = ({ t }, a) => `<form id="f-regal" data-id="${esc(a.id)}" novalidate>${kopfzeile(t, a.zeig)}
   <div class="zwei"><div><label for="r-preis">${t(a.kg ? 'amRegalKg' : 'amRegal')}</label><input id="r-preis" data-prozent="${a.prozent}" inputmode="decimal" maxlength="10" autocomplete="off" enterkeyhint="done" placeholder="${t('preisPh')}"></div>

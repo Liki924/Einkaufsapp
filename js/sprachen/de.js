@@ -27,7 +27,7 @@ export default {
   anKasse: 'An der Kasse', keinCoupon: 'Du hast keine Coupons. Einfach bezahlen.', einkaufEnde: 'Einkauf beenden',
   gratis: 'Gratis dazu', ab: 'ab {x}', nichtAktiv: 'noch nicht aktiviert', aktivF: 'In der App schon aktiviert?', aktivJa: 'Ja', aktivNein: 'Noch nicht', abF: 'Ab wie viel Euro Einkauf?', abPh: 'z. B. 20, sonst leer lassen', fEuro: 'Schreib nur einen Betrag, zum Beispiel 20.',
   appF: 'App für Coupons', appHilf: 'Diese App wird an der Kasse vorgezeigt.', appVon: '{x}-App', ersAktivieren: 'Erst noch in {x} aktivieren:', istAktiv: 'Ist aktiviert', zeigApp: '{x} vorzeigen', zeigAppK: 'Öffne die App, bevor du bezahlst.', damitGilt: 'Damit gelten:', giltAb: 'Gilt nur {x} Einkauf',
-  spontan: 'Spontan', spontanT: 'Spontan mitgenommen', spontanPh: 'z. B. Schokolade', spontanJa: 'Liegt im Wagen', spontanNein: 'Muss ich noch holen', spontanNeinK: 'Kommt auf die Liste', aufListeM: '{x} steht auf der Liste',
+  spontan: 'Spontan', spontanPh: 'z. B. Schokolade', spontanJa: 'Liegt im Wagen', spontanNein: 'Noch holen', aufListeM: '{x} steht auf der Liste',
   reiheHilf: 'Halt den Griff rechts fest und zieh. So, wie du durch den Laden läufst.', ladenHilf: 'Tipp auf einen Laden, um seine Abteilungen zu ordnen.', zieh: '{x} verschieben',
   rabatt: 'Rabatt', keiner: 'keiner', laden: 'Laden', wannK: 'Woche', foto: 'Foto', dabei: 'dabei', fotoHilf: 'Wird nach der Woche gelöscht.',
   bildDazu: 'Foto oder Screenshot wählen', bildAnders: 'Anderes Bild', bildWeg: 'Entfernen', bildZeig: '{x}: Bild groß zeigen', bildLaedt: 'Bild wird vorbereitet …', fBild: 'Das Bild lässt sich nicht öffnen. Nimm ein anderes.',

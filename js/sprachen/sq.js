@@ -27,7 +27,7 @@ export default {
   anKasse: 'Te arka', keinCoupon: 'S’ki kupona. Veç paguj.', einkaufEnde: 'Kryje blerjen',
   gratis: 'Falas', ab: 'prej {x}', nichtAktiv: 'hala s’osht aktivizu', aktivF: 'A osht aktivizu n’app?', aktivJa: 'Po', aktivNein: 'Hala jo', abF: 'Prej sa euro blerje?', abPh: 'p.sh. 20, ndryshe leje zbrazt', fEuro: 'Shkruje veç shumën, p.sh. 20.',
   appF: 'App-i për kupona', appHilf: 'Qikët app e kallxon te arka.', appVon: '{x}-app', ersAktivieren: 'Ma s’pari aktivizoje n’{x}:', istAktiv: 'U aktivizu', zeigApp: 'Kallxoje {x}', zeigAppK: 'Çele app-in para se me pagu.', damitGilt: 'Me qikta vlejnë:', giltAb: 'Vlen veç {x} blerje',
-  spontan: 'Pa plan', spontanT: 'E kom marrë pa plan', spontanPh: 'p.sh. çokolladë', spontanJa: 'Osht n’kolicë', spontanNein: 'Hala duhet me marrë', spontanNeinK: 'Shkon n’listë', aufListeM: '{x} osht n’listë',
+  spontan: 'Pa plan', spontanPh: 'p.sh. çokolladë', spontanJa: 'Osht n’kolicë', spontanNein: 'Hala s’e kom', aufListeM: '{x} osht n’listë',
   reiheHilf: 'Mbaje dorzën djathtas edhe tërhiqe. Qashtu qysh ec nëpër market.', ladenHilf: 'Shtype ni market me ia rendit repartet.', zieh: 'Lëvize {x}',
   rabatt: 'Zbritja', keiner: 's’ka', laden: 'Marketi', wannK: 'Java', foto: 'Fotoja', dabei: 'osht', fotoHilf: 'Fshihet mas jave.',
   bildDazu: 'Zgjedhe foto ose screenshot', bildAnders: 'Foto tjetër', bildWeg: 'Hjeke', bildZeig: '{x}: kqyre foton t’madhe', bildLaedt: 'Fotoja po bohet gati …', fBild: 'Qikjo foto s’po çelet. Merre ni tjetër.',
