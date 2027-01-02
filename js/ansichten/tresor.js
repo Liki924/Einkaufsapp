@@ -19,18 +19,18 @@ export function zuSeite({ t, konto }) {
   ${s.text ? `<label for="x-text">${t(s.text)}</label><textarea id="x-text" rows="3" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="${t('einlPh')}"></textarea>` : ''}
   ${s.pw || !konto.hatPw ? pwFeld(t, konto) : ''}
   <p class="sagt f" id="x-sagt" role="status"></p><button class="main">${t(s.knopf)}</button>
-  <p class="hilf" style="margin-top:24px">${esc(konto.email)}</p><button type="button" class="link" data-a="abmelden">${t('abmelden')}</button></form>`;
+  <p class="hilf" style="margin-top:20px">${esc(konto.email)}</p><button type="button" class="link" data-a="abmelden">${t('abmelden')}</button></form>`;
 }
 
 const codeBlock = code => `<p class="code">${code.split('-').map(x => `<span>${x}</span>`).join('')}</p>`;
 export const codeSeite = (t, code) => `<div class="login"><h2>${t('codeT')}</h2><p class="hilf">${t('codeNeu')}</p>${codeBlock(code)}<p class="hilf">${t('codeHilf')}</p>
   <button class="main sec" data-a="codekopie">${t('kopieren')}</button><button class="main" data-a="codeda">${t('codeDa')}</button></div>`;
-export const codeBlatt = (t, code) => `${kopfzeile(t, t('codeT'))}${codeBlock(code)}<p class="hilf">${t('codeHilf')}</p><button class="main sec" style="margin-top:16px" data-a="codekopie">${t('kopieren')}</button>`;
+export const codeBlatt = (t, code) => `${kopfzeile(t, t('codeT'))}${codeBlock(code)}<p class="hilf">${t('codeHilf')}</p><button class="main sec" data-a="codekopie">${t('kopieren')}</button>`;
 
 // text: fertige Einladung, null solange sie entsteht. fehler: warum es nicht geklappt hat
 export const einladung = (t, text, fehler) => `${kopfzeile(t, t('einladen'))}<p class="hilf">${t('einlHilf')}</p>
   ${fehler ? `<p class="sagt f" role="status">${t(fehler)}</p>` : text ? `<div class="unten halb"><button class="main" data-a="einlteilen">${t('einlTeilen')}</button><button class="main sec" data-a="einlkopie">${t('kopieren')}</button></div>` : `<p class="sagt" role="status">${t('moment')}</p>`}
-  <p class="hilf" style="margin-top:16px">${t('einlSicher')}</p>`;
+  <p class="hilf">${t('einlSicher')}</p>`;
 
 export const dichtSeite = ({ t, konto }) => `<form id="f-dicht" novalidate>${kopfzeile(t, t('dichtT'))}<p class="hilf">${t('dichtHilf')}</p>
   <ul class="punkte"><li>${t('dicht1')}</li><li>${t('dicht2')}</li><li>${t('dicht3')}</li></ul>${pwFeld(t, konto)}
@@ -38,4 +38,4 @@ export const dichtSeite = ({ t, konto }) => `<form id="f-dicht" novalidate>${kop
 
 // Einschalten bei einer bestehenden Liste steht absichtlich nicht da, bis die App für andere aufgeht: Es lässt sich nicht zurücknehmen.
 // Der Rest ist noch da: Ein Knopf mit data-a="dichtseite" bei konto.tresor 'alt' öffnet dichtSeite.
-export const einstTeil = ({ t, konto }) => konto?.tresor === 'offen' ? `<section><h3>${t('haushalt')}</h3><p class="hilf">${t('dichtJa')}</p><button class="main sec" style="margin-top:12px" data-a="einladen">${t('einladen')}</button><button class="link" data-a="code">${t('codeZeigen')}</button></section>` : '';
+export const einstTeil = ({ t, konto }) => konto?.tresor === 'offen' ? `<section><h3>${t('haushalt')}</h3><p class="hilf">${t('dichtJa')}</p><button class="main sec" data-a="einladen">${t('einladen')}</button><button class="link" data-a="code">${t('codeZeigen')}</button></section>` : '';

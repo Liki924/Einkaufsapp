@@ -2,6 +2,30 @@
 
 Newest entry first. Updates before this file existed are only in the commit history.
 
+## Version `einkaufsliste-24` – 2027-01-02
+
+**Goal:** Gaps above and below the same element differed in many places, for example 50 px above a link and 31 px below it. They should look even everywhere.
+
+**Changed:**
+- Even gaps above and below buttons, links, lines, rows and boxes on all pages, sheets, questions and error messages
+- Every sheet starts 20 px below its title, and the bar with the main buttons has 12 px above and below everywhere. Buttons no longer leave an empty gap for a message that is not there
+- Selected buttons are as large as the ones next to them
+- The sort handles end at the same right edge as everything else
+- Kept on purpose: department headings have more room above than below, so they visibly belong to the items under them
+
+**Files:** `css/style.css`, `js/ansichten/formular.js`, `js/ansichten/liste.js`, `js/ansichten/login.js`, `js/ansichten/tresor.js`, `js/ansichten/einstellungen.js`, `sw.js`
+
+**Data:** Unchanged.
+
+**Tested:**
+- 77 screens and states measured before and after in Chromium at 320, 390 and 430 px, in German or Albanian, light or dark: nothing sticks out sideways, no text is covered, no small tap target got smaller
+- `npm test` with the Firestore emulator: 97 passed, 0 failed, 0 skipped; all existing browser tests pass
+- Real update from 23 to 24 and back: no data lost
+
+**Open:** Not tested on a real iPhone. Differences of 1 to 3 px from line heights remain in some places.
+
+**Roll back to:** `einkaufsliste-23`
+
 ## Version `einkaufsliste-23` – 2027-01-02
 
 **Goal:** Show whether an item should be the store's own brand or a brand product, so the right one ends up in the cart.

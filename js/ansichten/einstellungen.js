@@ -50,7 +50,7 @@ export function ladenSeite(z, l, frage) {
   <label for="l-name">${t('ladenName')}</label><input id="l-name" data-id="${id}" maxlength="30" autocomplete="off" value="${esc(l.name)}">
   ${ohneApp(l.id) ? '' : `<label for="l-app">${t('appF')}</label><input id="l-app" data-id="${id}" maxlength="30" autocomplete="off" placeholder="${esc(t('appVon', { x: l.name }))}" value="${esc(l.app ?? '')}"><p class="hilf">${t('appHilf')}</p>`}
   <section><h3>${t('reihe')}</h3><p class="hilf">${t('reiheHilf')}</p><div class="sortier" data-liste="${id}">${r.map(a => `<div class="ord"><button data-a="abt" data-id="${esc(a)}" data-laden="${id}">${esc(z.abt(a, l.id))}${abtGrundname(a, z.abteilungen, t) === null ? `<small>${t('nurHier')}</small>` : ''}</button>${griff(t, z.abt(a, l.id))}</div>`).join('')}</div>
-  <button class="main sec" style="margin-top:14px" data-a="abtseite" data-laden="${id}">${t('abtDazu')}</button></section>
+  <button class="main sec" style="margin-top:16px" data-a="abtseite" data-laden="${id}">${t('abtDazu')}</button></section>
   ${frage ? `<div class="frage"><p>${t('ladenWegFrage')}</p><div class="unten"><button class="main sec" data-a="bleib">${t('behalten')}</button><button class="main" data-a="ladenweg" data-id="${id}">${t('loeschen')}</button></div></div>`
-    : `<button class="link rot" style="margin-top:12px" data-a="ladenfrage" data-id="${id}">${t('ladenWeg')}</button>`}${leiste(t)}`;
+    : `<button class="link rot" style="margin-top:4px" data-a="ladenfrage" data-id="${id}">${t('ladenWeg')}</button>`}${leiste(t)}`;
 }
