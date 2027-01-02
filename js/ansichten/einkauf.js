@@ -49,7 +49,8 @@ export const abbruch = t => `${kopfzeile(t, t('abbruchT'))}<p class="hilf">${t('
 
 function einsammeln(z) {
   const { t } = z, { offen, wagen } = lage(z);
-  const ware = (a, k) => `<div class="wz" data-wisch="${esc(a.id)}"><button class="ware ${a.done ? 'drin' : ''}" data-a="hake" data-id="${esc(a.id)}" aria-label="${t(k, { x: esc(a.zeig) })}"><i>${HAKEN}</i><span><b>${nameMitMenge(a)}</b>${eingetragen(a)}${a.done ? (a.spontan ? `<small>${t('spontan')}</small>` : '') : rabatt(z, a)}</span></button>${a.done ? '' : bildKnopf(t, a)}${!a.done && a.prozent && !a.preis ? `<button class="rp" data-a="regal" data-id="${esc(a.id)}" aria-label="${esc(a.zeig)}: ${t('preisRein')}">${t('preisRein')}</button>` : ''}</div>`;
+  // Links bis zum Namen hakt ab, ab dem Namen öffnet sich die Ware. So legt ein Tipp daneben nichts in den Wagen.
+  const ware = (a, k) => `<div class="wz" data-wisch="${esc(a.id)}"><div class="ware ${a.done ? 'drin' : ''}" data-id="${esc(a.id)}"><button class="hk" data-a="hake" data-id="${esc(a.id)}" aria-label="${t(k, { x: esc(a.zeig) })}"><i>${HAKEN}</i></button><button class="wt" data-a="aendern" data-id="${esc(a.id)}"><b>${nameMitMenge(a)}</b>${eingetragen(a)}${a.done ? (a.spontan ? `<small>${t('spontan')}</small>` : '') : rabatt(z, a)}</button></div>${a.done ? '' : bildKnopf(t, a)}${!a.done && a.prozent && !a.preis ? `<button class="rp" data-a="regal" data-id="${esc(a.id)}" aria-label="${esc(a.zeig)}: ${t('preisRein')}">${t('preisRein')}</button>` : ''}</div>`;
   return `${gruppiere(offen, reihenfolge(laden(z), z.abteilungen)).map(([abt, l]) => `<section><h2 class="schild"><span>${esc(z.abt(abt, laden(z).id))}</span></h2>${l.map(a => ware(a, 'abhaken')).join('')}</section>`).join('')}
     ${wagen.length ? `<section class="wagen"><h2>${t('wagen')}</h2><p class="hilf">${t('wagenHilf')}</p>${wagen.map(a => ware(a, 'zurueck')).join('')}</section>` : ''}`;
 }

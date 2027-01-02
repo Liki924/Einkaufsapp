@@ -2,6 +2,27 @@
 
 Newest entry first. Updates before this file existed are only in the commit history.
 
+## Version `einkaufsliste-22` – 2027-01-02
+
+**Goal:** In shopping mode a tap anywhere on an item ticked it off. That happened by accident, and an item could not be edited while shopping.
+
+**Changed:**
+- Shopping mode: only the circle and the area around it, from the screen edge to the name, ticks an item off. From the name to the right, a tap opens the item for editing
+- Items in the cart work the same way, and the hint there now says to tap the tick
+- In the list, which already worked like this, the area around the circle now also reaches from the screen edge to the name
+
+**Files:** `js/ansichten/einkauf.js`, `js/sprachen/de.js`, `js/sprachen/sq.js`, `css/style.css`, `sw.js`
+
+**Data:** Unchanged.
+
+**Tested:**
+- `npm test` with the Firestore emulator: 93 passed, 0 failed, 0 skipped
+- In Chromium at 320 and 390 px, both languages, light and dark: what lies under the finger from left to right, ticking, editing and deleting while shopping, cart; all existing browser tests pass, adapted to tap the circle
+
+**Open:** Not tested on a real iPhone. The changed Albanian hint has not been checked by a native speaker.
+
+**Roll back to:** `einkaufsliste-21` (commit `ee85f0d`)
+
 ## Version `einkaufsliste-21` – 2026-12-28
 
 **Goal:** Drinks cost a deposit on top, which the app did not know. It must not count towards the total, because the minimum purchase of a coupon does not include it.
