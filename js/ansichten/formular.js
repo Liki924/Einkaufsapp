@@ -1,5 +1,5 @@
-import { ARTEN, PFAND, brauchtApp, hatPreisrabatt, istGetraenk, leseEuro, leseProzent, rabattWahl, reihenfolge, zeigeEuro, zeigeZahl } from '../logik.js';
-import { HAKEN, esc, kopfzeile } from './teile.js';
+import { ARTEN, MARKEN, PFAND, brauchtApp, hatPreisrabatt, istGetraenk, leseEuro, leseProzent, rabattWahl, reihenfolge, zeigeEuro, zeigeZahl } from '../logik.js';
+import { HAKEN, esc, kopfzeile, markeText } from './teile.js';
 
 export function abtWahl(z, f) {
   const { t } = z, laden = z.laeden.find(l => l.id === f.laden) ?? { id: 'allgemein' };
@@ -31,7 +31,7 @@ export function werte(z, f) {
   return {
     rabatt: f.art === 'normal' || f.laden === 'allgemein' ? t('keiner') : [t(f.rette ? 'rette' : f.art), [prozent && `${zeigeZahl(prozent)} %`, rabattWahl(f).abMenge && f.abMenge > 1 && t('abStueck', { n: f.abMenge })].filter(Boolean).join(' '), ab && t('ab', { x: zeigeEuro(ab) })].filter(Boolean).join(', '),
     abteilung: reihenfolge(laden, z.abteilungen).includes(f.abt) ? z.abt(f.abt, laden.id) : '–',
-    notiz: f.notiz.trim() || '–', foto: f.bildNeu || f.bild ? t('dabei') : '–', wo: laden.name, wann: t(f.wann)
+    marke: markeText(t, f) || '–', notiz: f.notiz.trim() || '–', foto: f.bildNeu || f.bild ? t('dabei') : '–', wo: laden.name, wann: t(f.wann)
   };
 }
 
@@ -53,6 +53,7 @@ export function formular(z, f) {
   <div class="kls">
   ${neu ? '' : `${klapp('wo', 'laden', wahl('laden', [['allgemein', t('allgemein')], ...z.laeden.map(l => [l.id, l.name])], '', 'wo'))}${klapp('wann', 'wannK', wahl('wann', ['diese', 'naechste'].map(w => [w, t(w)]), 'gleich'))}`}
   ${klapp('abteilung', 'abt', `<div class="wahl" id="f-abt" role="group" aria-labelledby="l-abteilung">${abtWahl(z, f)}</div>`)}
+  ${klapp('marke', 'marke', `<div class="wahl gleich" role="group" aria-labelledby="l-marke">${MARKEN.map(m => `<button type="button" data-a="marke" data-feld="marke" data-id="${m}" aria-pressed="${f.marke === m}">${markeText(t, { marke: m })}</button>`).join('')}</div>`)}
   ${klapp('rabatt', 'rabatt', `<div class="wahl zwei" role="group" aria-labelledby="l-rabatt">${ARTEN.map(a => `<button type="button" data-a="setz" data-feld="art" data-id="${a}" aria-pressed="${f.art === a && !f.rette}" ${da.arten.includes(a) ? '' : 'hidden'}>${t(a)}</button>`).join('')}</div>
   ${da.rette ? `<button type="button" class="rette" data-a="rette" aria-pressed="${!!f.rette}"><b>${t('rette')}</b> ${t('retteHilf')}</button>` : ''}
   <div id="f-wieviel" ${da.wie ? '' : 'hidden'}>${lab('wie', 'wieF')}${wahl('wie', [['preis', t('wiePreis')], ['prozent', t('wieProzent')]], 'gleich')}</div>

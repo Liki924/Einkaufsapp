@@ -3,7 +3,7 @@
 // Reihenfolge = Standardweg durch den Laden. Die ids stehen in den Daten: nicht umbenennen.
 export const ABTEILUNGEN = ['obst', 'brot', 'fruehstueck', 'backen', 'grund', 'gewuerz', 'fleisch', 'kuehl', 'tiefkuehl', 'suess', 'getraenke', 'drogerie', 'haushalt', 'nonfood', 'sonst'];
 export const ARTEN = ['normal', 'angebot', 'coupon', 'gratis'];
-export const LEER = { preis: null, notiz: '', art: 'normal', abt: 'sonst', menge: 1, kg: false, prozent: null, grund: null, rette: false, abMenge: 1, mengenPreis: null, pfand: 0, kasten: 0, zusammen: false, vorrat: false, ab: null, aktiv: false, spontan: false, jede: false, heimat: null, bild: null, done: false, erlWoche: null, erlLaden: null, erlTs: null };
+export const LEER = { preis: null, notiz: '', art: 'normal', abt: 'sonst', menge: 1, kg: false, prozent: null, grund: null, rette: false, abMenge: 1, mengenPreis: null, pfand: 0, kasten: 0, zusammen: false, marke: null, vorrat: false, ab: null, aktiv: false, spontan: false, jede: false, heimat: null, bild: null, done: false, erlWoche: null, erlLaden: null, erlTs: null };
 export const START_LAEDEN = ['Netto', 'Lidl', 'Aldi', 'Kaufland'].map(name => ({ id: name.toLowerCase(), name, app: name === 'Lidl' ? 'Lidl Plus' : '' }));
 
 // Coupon und Gratis laufen über die App des Ladens: vorher aktivieren, an der Kasse vorzeigen
@@ -66,6 +66,9 @@ export const pfandVon = a => istGetraenk(a.abt, a.kg) ? ((a.pfand ?? 0) * a.meng
 export const pfandSumme = liste => Math.round(liste.reduce((n, a) => n + pfandVon(a), 0) * 100) / 100;
 // Was bei dieser Ware zuletzt gewählt war. Den Kasten merkt sich die App nicht, den hakt man selbst an.
 export const letztesPfand = (name, artikel) => artikel.filter(a => istGetraenk(a.abt, a.kg) && vergleich(a.name) === vergleich(name)).sort((a, b) => b.ts - a.ts)[0]?.pfand ?? 0;
+// 'eigen' (Eigenmarke), 'marke' oder null, wenn es egal ist. Auch hier zählt, was bei dieser Ware zuletzt gewählt war.
+export const MARKEN = ['eigen', 'marke'];
+export const letzteMarke = (name, artikel) => artikel.filter(a => vergleich(a.name) === vergleich(name)).sort((a, b) => b.ts - a.ts)[0]?.marke ?? null;
 // zusammen: Der Preis galt für alle Flaschen, etwa für den Kasten. Gespeichert ist trotzdem der Preis pro Stück,
 // damit überall „Preis mal Menge“ stimmt, auch in älteren App-Versionen. alsGanzes macht daraus wieder den Preis für alle.
 export const alsGanzes = (a, preis) => a.zusammen && preis ? Math.round(preis * a.menge * 100) / 100 : preis;
@@ -178,23 +181,23 @@ export function folgeId(id, woche) {
   const neu = `${id.replace(/_\d{4}-\d\d-\d\d$/, '')}_${woche}`;
   return neu === id ? `${id}_${woche}` : neu;
 }
-export const folge = (a, woche, ts) => ({ ...LEER, id: folgeId(a.id, woche), name: a.name, laden: a.heimat ?? a.laden, abt: a.abt, menge: a.menge, kg: !!a.kg, pfand: a.pfand ?? 0, kasten: a.kasten ?? 0, zusammen: !!a.zusammen, notiz: a.art === 'normal' ? a.notiz : '', von: a.von ?? '', jede: true, woche, ts });
+export const folge = (a, woche, ts) => ({ ...LEER, id: folgeId(a.id, woche), name: a.name, laden: a.heimat ?? a.laden, abt: a.abt, menge: a.menge, kg: !!a.kg, pfand: a.pfand ?? 0, kasten: a.kasten ?? 0, zusammen: !!a.zusammen, marke: a.marke ?? null, notiz: a.art === 'normal' ? a.notiz : '', von: a.von ?? '', jede: true, woche, ts });
 
 export const kaufLaden = a => a.erlLaden ?? a.laden;
 const kaeufe = artikel => artikel.filter(a => a.done && a.preis).sort((a, b) => b.erlTs - a.erlTs);
 const gleicheWare = (a, name, kg) => !!a.kg === !!kg && vergleich(a.name) === vergleich(name);
-// Je Ware alle bezahlten Preise, Stück und kg getrennt. mehr: Unterschied zum Kauf davor, null beim ersten
+// Je Ware alle bezahlten Preise. Stück und kg, Eigenmarke und Marke getrennt. mehr: Unterschied zum Kauf davor, null beim ersten
 export function preisverlauf(artikel) {
-  const waren = new Map(), key = a => `${a.kg ? 'kg' : 'st'} ${vergleich(a.name)}`;
+  const waren = new Map(), key = a => `${a.kg ? 'kg' : 'st'} ${a.marke ?? ''} ${vergleich(a.name)}`;
   for (const a of kaeufe(artikel)) waren.set(key(a), [...waren.get(key(a)) ?? [], a]);
   return [...waren.values()].map(eintraege => ({ eintraege, mehr: eintraege[1] ? Math.round((eintraege[0].preis - eintraege[1].preis) * (eintraege[0].zusammen ? eintraege[0].menge : 1) * 100) / 100 : null }));
 }
-// Letzter Preis ohne Rabatt: erst dieser Laden, sonst irgendeiner
-function normalpreis(name, ladenId, gekauft, kg) {
-  const alle = gekauft.filter(a => gleicheWare(a, name, kg) && (a.grund || a.art === 'normal')), a = alle.find(x => kaufLaden(x) === ladenId) ?? alle[0];
+// Letzter Preis ohne Rabatt: erst dieselbe Marke, dann dieser Laden, sonst irgendeiner
+function normalpreis(name, ladenId, gekauft, kg, marke) {
+  const da = gekauft.filter(a => gleicheWare(a, name, kg) && (a.grund || a.art === 'normal')), gleich = marke ? da.filter(a => a.marke === marke) : [], alle = gleich.length ? gleich : da, a = alle.find(x => kaufLaden(x) === ladenId) ?? alle[0];
   return a ? a.grund || a.preis : null;
 }
-export const letzterPreis = (name, ladenId, artikel, kg) => normalpreis(name, ladenId, kaeufe(artikel), kg);
+export const letzterPreis = (name, ladenId, artikel, kg, marke) => normalpreis(name, ladenId, kaeufe(artikel), kg, marke);
 export const letzteEinheit = (name, artikel) => !!artikel.filter(a => vergleich(a.name) === vergleich(name)).sort((a, b) => b.ts - a.ts)[0]?.kg;
 
 // Was offene Sachen etwa kosten. ohne: Anzahl, zu der es keinen Preis gibt. ladenId: Laden, in dem man einkaufen will
@@ -202,7 +205,7 @@ export function schaetzung(offen, artikel, ladenId) {
   const gekauft = kaeufe(artikel);
   let cent = 0, ohne = 0;
   for (const a of offen) {
-    const normal = a.preis ? null : normalpreis(a.name, ladenId ?? a.laden, gekauft, a.kg), preis = a.preis || (a.prozent && !mengeFehlt(a) ? nachRabatt(a, normal) : normal);
+    const normal = a.preis ? null : normalpreis(a.name, ladenId ?? a.laden, gekauft, a.kg, a.marke), preis = a.preis || (a.prozent && !mengeFehlt(a) ? nachRabatt(a, normal) : normal);
     if (preis) cent += Math.round(preis * a.menge * 100); else ohne++;
   }
   return { summe: cent / 100, ohne };

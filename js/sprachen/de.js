@@ -33,6 +33,7 @@ export default {
   nochEtwa: 'noch etwa {x}', erreicht: 'erreicht', ekMit: 'mit Coupon', ekWeniger: '{x} Coupon schon abgezogen', ekGanz: '{x} auf den ganzen Einkauf', deinEinkauf: 'Dein Einkauf: etwa {x}', ekFehlt: 'Für {x} Rabatt fehlen noch etwa {y}.', ekZeig: 'Coupon vorzeigen', ekBenutzt: 'Coupon eingelöst.',
   alle: 'alle', zusammen: '{x} zusammen', nStueck: '{n} Stück', kasten: 'Kasten', kaesten: '{n} Kästen', kastenF: 'Anzahl Kästen', amRegalAlle: 'Preis für alle',
   pfandF: 'Pfand pro Flasche', pfKein: 'Kein', pfOhne: 'Pfand', pfBier: 'Bier', pfMehrweg: 'Mehrweg', pfEinweg: 'Einweg', pfandPlus: '+{x} Pfand', pfandDazu: 'Dazu kommen {x} Pfand.',
+  marke: 'Marke', eigenmarke: 'Eigenmarke', normalK: 'kein Rabatt',
   abMengeF: 'Gilt ab wie viel Stück?', abMengeFehlt: 'Bei Menge {n} gilt der Rabatt noch nicht.', abStueck: 'ab {n} Stück', abStueckJe: 'ab {n} Stück je {x}', mitStueck: 'mit {n} Stück je {x}',
   rette: 'Rette mich', retteHilf: '(kurz vor MHD)',
   rabatt: 'Rabatt', keiner: 'keiner', laden: 'Laden', wannK: 'Woche', foto: 'Foto', dabei: 'dabei', fotoHilf: 'Wird nach der Woche gelöscht.',

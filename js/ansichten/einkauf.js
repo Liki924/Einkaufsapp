@@ -1,7 +1,7 @@
 // Einkaufsmodus: drei Schritte, je ein Bildschirm. liste (einsammeln), klaeren (was fehlt?), kasse (App vorzeigen).
 import { artikelDerWoche, einkaufsArtikel, gruppiere, istAlt, kassenCoupons, ladenVon, mengeFehlt, mengeText, reihenfolge, ohneApp, pfandSumme, preisUndNotiz, schaetzung, zeigeEuro, zeigeZahl } from '../logik.js';
 import { couponName, standText, standVon, summeText } from './coupon.js';
-import { HAKEN, PLUS, RUECK, ZU, abWert, anzahl, bildKnopf, esc, kopfzeile, pfandPlus, rabattName } from './teile.js';
+import { HAKEN, PLUS, RUECK, ZU, abWert, anzahl, bildKnopf, esc, kopfzeile, markeText, pfandPlus, rabattName } from './teile.js';
 
 // Was in diesem Laden zu holen ist, und was seit dem Start im Wagen liegt
 export function lage(z) {
@@ -24,11 +24,11 @@ const eingetragen = a => a.zusatz ? `<small class="orig">${esc(a.zusatz)}</small
 
 const mitDoppelpunkt = (t, a) => preisUndNotiz(t, a) ? `: ${esc(preisUndNotiz(t, a))}` : '';
 function rabatt(z, a) {
-  const { t } = z;
-  if (a.art === 'normal') return `<small>${esc([t('normal'), preisUndNotiz(t, a)].filter(Boolean).join(', '))}</small>`;
+  const { t } = z, marke = markeText(t, a), davor = marke && `<small>${marke}</small>`;
+  if (a.art === 'normal') return `<small>${esc([marke, t(marke ? 'normalK' : 'normal'), preisUndNotiz(t, a)].filter(Boolean).join(', '))}</small>`;
   const alt = istAlt(a, z.jetzt);
-  if (mengeFehlt(a)) return `<span class="tag ${a.art} ${alt ? 'alt' : ''} fehlt">${rabattName(t, a)}${alt ? `, ${t('alt')}` : ''}</span><small>${esc(preisUndNotiz(t, a, true))}</small>`;
-  return `<span class="tag ${a.art} ${alt ? 'alt' : ''}">${rabattName(t, a)}${mitDoppelpunkt(t, a)}${alt ? `, ${t('alt')}` : ''}</span>`;
+  if (mengeFehlt(a)) return `${davor}<span class="tag ${a.art} ${alt ? 'alt' : ''} fehlt">${rabattName(t, a)}${alt ? `, ${t('alt')}` : ''}</span><small>${esc(preisUndNotiz(t, a, true))}</small>`;
+  return `${davor}<span class="tag ${a.art} ${alt ? 'alt' : ''}">${rabattName(t, a)}${mitDoppelpunkt(t, a)}${alt ? `, ${t('alt')}` : ''}</span>`;
 }
 
 const nochOffen = (t, n) => n === 0 ? t('allesDa') : n === 1 ? t('noch1') : t('nochN', { n });
@@ -76,7 +76,7 @@ function kasse(z) {
   const ganz = knopf => `<div class="gilt"><div><b>${t('ekGanz', { x: zeigeEuro(s.wert) })}</b>${s.ab ? `<p class="abwert">${t('ab', { x: zeigeEuro(s.ab) })}</p>` : ''}<small>${summeText(t, s)}</small></div>${knopf}</div>`;
   const ersNoch = s?.gilt && !s.aktiv, mitApp = bereit.length || fehlt.length || !ohneApp(laden(z).id);
   if (!bereit.length && !fehlt.length && !s?.gilt) return zuWenig || `<p class="satz">${t('keinCoupon')}</p>`;
-  const reihe = (a, knopf) => `<div class="gilt"><div><b>${nameMitMenge(a)}</b>${eingetragen(a)}<small>${rabattName(t, { ...a, ab: null })}${mitDoppelpunkt(t, a)}</small>${a.ab ? `<p class="abwert">${t('giltAb', { x: esc(abWert(t, a).trim()) })}</p>` : ''}</div>${knopf}</div>`;
+  const reihe = (a, knopf) => `<div class="gilt"><div><b>${nameMitMenge(a)}</b>${eingetragen(a)}<small>${a.marke ? `${markeText(t, a)}, ` : ''}${rabattName(t, { ...a, ab: null })}${mitDoppelpunkt(t, a)}</small>${a.ab ? `<p class="abwert">${t('giltAb', { x: esc(abWert(t, a).trim()) })}</p>` : ''}</div>${knopf}</div>`;
   return `${zuWenig}${fehlt.length || ersNoch ? `<p class="satz">${t('ersAktivieren', { x: app })}</p>${ersNoch ? ganz(`<button class="main" data-a="ekaktiv" aria-label="${t('ekGanz', { x: zeigeEuro(s.wert) })}: ${t('istAktiv')}">${t('istAktiv')}</button>`) : ''}${fehlt.map(a => reihe(a, `<button class="main" data-a="aktiviert" data-id="${esc(a.id)}" aria-label="${esc(a.zeig)}: ${t('istAktiv')}">${t('istAktiv')}</button>`)).join('')}` : ''}
   <div class="bon"><h2>${mitApp ? t('zeigApp', { x: app }) : t('ekZeig')}</h2>${mitApp ? `<p>${t('zeigAppK')}</p>` : ''}</div>
   ${bereit.length || (s?.gilt && s.aktiv) ? `<p class="satz">${t('damitGilt')}</p>${s?.gilt && s.aktiv ? ganz(`<i class="ok">${HAKEN}</i>`) : ''}${bereit.map(a => reihe(a, `<i class="ok">${HAKEN}</i>`)).join('')}` : ''}`;

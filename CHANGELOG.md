@@ -2,6 +2,30 @@
 
 Newest entry first. Updates before this file existed are only in the commit history.
 
+## Version `einkaufsliste-23` – 2027-01-02
+
+**Goal:** Show whether an item should be the store's own brand or a brand product, so the right one ends up in the cart.
+
+**Changed:**
+- New row "Marke" when adding or editing an item, also for spontaneous items: "Eigenmarke" or "Marke". At most one can be chosen, tapping it again clears it, and choosing nothing is fine
+- The choice is shown in the list, the shared list, shopping mode, for coupons at checkout and in the price history
+- The last choice for an item is preselected next time
+- The same item can be on the list once as own brand and once as brand product
+- Price history, last price and estimate keep the two apart. Without a price for the chosen kind, the last known price of the item is used as before
+
+**Files:** `js/logik.js`, `js/app.js`, `js/ansichten/formular.js`, `js/ansichten/teile.js`, `js/ansichten/liste.js`, `js/ansichten/einkauf.js`, `js/ansichten/verlauf.js`, `js/sprachen/de.js`, `js/sprachen/sq.js`, `sw.js`, `tests/marke.test.js`
+
+**Data:** New item field `marke` (`'eigen'`, `'marke'` or `null`). Existing items have no choice. No new Firestore rules. Older versions ignore the field and keep it. If an item is on the list as both kinds, older versions refuse to save edits to either one with the "already on the list" hint; nothing is lost.
+
+**Tested:**
+- `npm test` with the Firestore emulator: 97 passed, 0 failed, 0 skipped
+- In Chromium at 320 and 390 px, both languages, light and dark: choosing, clearing, remembering, editing, list, shopping, spontaneous items, checkout, price history; all existing browser tests pass
+- Versions 15 and 21 editing the same data in between, and a real update from 21 to 23 and back: no data lost
+
+**Open:** Not tested on a real iPhone. "Marka e marketit" and "Markë" have not been checked by a native speaker.
+
+**Roll back to:** `einkaufsliste-22`
+
 ## Version `einkaufsliste-22` – 2027-01-02
 
 **Goal:** In shopping mode a tap anywhere on an item ticked it off. That happened by accident, and an item could not be edited while shopping.

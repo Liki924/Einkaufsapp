@@ -431,7 +431,7 @@ function setzeEinheit(einheit) {
   if (!kg) setzeMenge(Math.max(1, Math.round(entwurf.menge))); else zeigeAbMenge();
   zeigeWerte();
 }
-const zeigeLetztenPreis = () => { const f = entwurf; $('f-preis').placeholder = preisPh(t, L.alsGanzes({ zusammen: f.einheit === 'alle', menge: f.menge }, L.letzterPreis($('f-name').value, f.laden, artikel, f.einheit === 'kg'))); };
+const zeigeLetztenPreis = () => { const f = entwurf; $('f-preis').placeholder = preisPh(t, L.alsGanzes({ zusammen: f.einheit === 'alle', menge: f.menge }, L.letzterPreis($('f-name').value, f.laden, artikel, f.einheit === 'kg', f.marke))); };
 const zahlst = (preis, prozent) => { const p = L.leseEuro(preis), n = L.leseProzent(String(prozent)); return p && n ? L.zeigeEuro(L.rabattPreis(p, n)) : '–'; };
 const zeigeZahlst = () => { const f = entwurf, zuWenig = L.rabattWahl(f).abMenge && f.abMenge > f.menge, p = L.leseEuro($('f-preis').value); $('f-zahlst').textContent = zuWenig && p ? L.zeigeEuro(p) : zahlst($('f-preis').value, $('f-prozent').value); };
 // Welche Rabattfelder zur Auswahl gehören
@@ -493,6 +493,7 @@ function schlageVor() {
   const f = entwurf;
   if (f.id) return;
   if (!f.einheitSelbst) setzeEinheit(L.letzteEinheit($('f-name').value, artikel) ? 'kg' : 'stk');
+  if (!f.markeSelbst) { f.marke = L.letzteMarke($('f-name').value, artikel); druecke('marke', f.marke); zeigeWerte(); }
   zeigeLetztenPreis();
   if (f.selbst) return zeigeGetraenk();
   f.abt = L.gemerkteAbt($('f-name').value, f.laden, artikel, reiheIn(f.laden));
@@ -510,8 +511,8 @@ function trageEin(e, sicher = false, imWagen = true) {
   if (!name) return melde('fehltName', true);
   const jetzt = L.montag(), woche = f.wann === 'naechste' ? L.plusWochen(jetzt, 1) : jetzt;
   const art = f.laden === 'allgemein' ? 'normal' : f.art, abteilung = reiheIn(f.laden).includes(f.abt) ? f.abt : 'sonst';
-  const geplant = f.sofort && Einkauf.lage(zustand()).offen.find(a => a.name.toLowerCase() === name.toLowerCase());
-  const doppelt = f.sofort ? geplant && !imWagen : L.artikelDerWoche(artikel, f.wann, jetzt).some(a => !a.done && a.id !== f.id && L.ladenVon(a, laeden) === f.laden && a.name.toLowerCase() === name.toLowerCase());
+  const gleich = f.sofort ? Einkauf.lage(zustand()).offen.filter(a => a.name.toLowerCase() === name.toLowerCase()) : [], geplant = gleich.find(a => (a.marke ?? null) === f.marke) ?? gleich[0];
+  const doppelt = f.sofort ? geplant && !imWagen : L.artikelDerWoche(artikel, f.wann, jetzt).some(a => !a.done && a.id !== f.id && L.ladenVon(a, laeden) === f.laden && (a.marke ?? null) === f.marke && a.name.toLowerCase() === name.toLowerCase());
   if (doppelt) return melde('doppelt', true);
   const ab = L.brauchtApp(art) ? L.leseEuro($('f-ab').value) : null;
   if (ab === undefined) { melde('fEuro', true); klappe('rabatt', true); return $('f-ab').focus(); }
@@ -530,7 +531,7 @@ function trageEin(e, sicher = false, imWagen = true) {
   }
   const altesBild = finde(f.id)?.bild, bild = f.bildNeu ? neuesBild(f.bildNeu) : f.bild ?? null;
   if (altesBild && altesBild !== bild) speicher.loescheBild(altesBild);
-  const coupon = { ...L.couponTeil(art, ab, f.aktiv === 'ja'), bild, kg: f.einheit === 'kg', prozent, grund: prozent && preis, rette, vorrat: false, ...pfandTeil(f, abteilung), abMenge: art !== 'normal' && L.rabattWahl(f).abMenge ? f.abMenge : 1 };
+  const coupon = { ...L.couponTeil(art, ab, f.aktiv === 'ja'), bild, kg: f.einheit === 'kg', prozent, grund: prozent && preis, rette, vorrat: false, marke: f.marke, ...pfandTeil(f, abteilung), abMenge: art !== 'normal' && L.rabattWahl(f).abMenge ? f.abMenge : 1 };
   coupon.mengenPreis = coupon.abMenge > 1 && !prozent ? preis : null;
   // Preis für alle: gespeichert wird, was davon auf ein Stück kommt
   if (coupon.zusammen && coupon.grund) coupon.grund /= f.menge;
@@ -553,7 +554,7 @@ function trageEin(e, sicher = false, imWagen = true) {
       const alt = finde(geplant.id), { kg, prozent, abMenge, mengenPreis, zusammen } = coupon;
       // Ohne eigene Menge gilt die von der Liste, und der Preis für alle verteilt sich auf die
       const teil = p => zusammen && p && !f.mengeSelbst ? p * f.menge / alt.menge : p, zahl = teil(zahle), grund = teil(coupon.grund);
-      hakeAb(L.mitMengenrabatt({ ...alt, ...(preis && { preis: zahl, prozent, grund, kg, abMenge, mengenPreis, zusammen }), ...(art !== 'normal' && { ...L.couponTeil(art, ab, f.aktiv === 'ja'), art, rette, preis: zahl ?? alt.preis, prozent, grund, abMenge, mengenPreis }), ...(f.mengeSelbst && { menge: f.menge, kg }), ...((f.pfandSelbst || f.kasten) && { pfand: coupon.pfand, kasten: coupon.kasten }), ...(f.selbst && { abt: abteilung }) }), f.laden);
+      hakeAb(L.mitMengenrabatt({ ...alt, ...(preis && { preis: zahl, prozent, grund, kg, abMenge, mengenPreis, zusammen }), ...(art !== 'normal' && { ...L.couponTeil(art, ab, f.aktiv === 'ja'), art, rette, preis: zahl ?? alt.preis, prozent, grund, abMenge, mengenPreis }), ...(f.mengeSelbst && { menge: f.menge, kg }), ...(f.markeSelbst && { marke: f.marke }), ...((f.pfandSelbst || f.kasten) && { pfand: coupon.pfand, kasten: coupon.kasten }), ...(f.selbst && { abt: abteilung }) }), f.laden);
       return sag(t('imWagenM', { x: name }), () => nimmZurueck(alt));
     }
     neu.spontan = true;
@@ -571,8 +572,8 @@ const zeigeFuss = () => { $('blatt').querySelector('.fest').innerHTML = fuss(t, 
 function leereFormular() {
   const f = entwurf;
   clearTimeout(abtUhr);
-  Object.assign(f, { vonSelbst: false, abt: null, selbst: false, einheitSelbst: false, art: 'normal', rette: false, wie: 'preis', aktiv: 'nein', menge: 1, abMenge: 1, pfand: 0, kasten: 0, pfandSelbst: false, mengeSelbst: false, bild: null, bildNeu: null });
-  for (const feld of ['abt', 'art', 'wie', 'aktiv']) druecke(feld, f[feld]);
+  Object.assign(f, { vonSelbst: false, abt: null, selbst: false, einheitSelbst: false, art: 'normal', rette: false, wie: 'preis', aktiv: 'nein', menge: 1, abMenge: 1, pfand: 0, kasten: 0, pfandSelbst: false, mengeSelbst: false, marke: null, markeSelbst: false, bild: null, bildNeu: null });
+  for (const feld of ['abt', 'art', 'wie', 'aktiv', 'marke']) druecke(feld, f[feld]);
   $('blatt').querySelector('.kls').style.paddingBottom = '';
   setzeEinheit('stk');
   setzeMenge(1);
@@ -656,7 +657,7 @@ function setzeStand(w, stand) {
   if (gehtAus(stand)) {
     if (offen.length) return;
     const a = w.letzter, laden = a ? L.ladenVon({ laden: a.heimat ?? a.laden }, laeden) : 'allgemein';
-    const neu = { ...L.LEER, id: neueId(), name: w.name, laden, abt: w.abt, kg: !!a?.kg, pfand: L.letztesPfand(w.name, artikel), vorrat: true, woche: L.montag(), von: geraet.name, ts: Date.now() };
+    const neu = { ...L.LEER, id: neueId(), name: w.name, laden, abt: w.abt, kg: !!a?.kg, pfand: L.letztesPfand(w.name, artikel), marke: L.letzteMarke(w.name, artikel), vorrat: true, woche: L.montag(), von: geraet.name, ts: Date.now() };
     speicher.setze(neu);
     return sag(t('aufListeM', { x: zeigName(w) }), () => { zurueck(); speicher.loesche(neu.id); });
   }
@@ -776,7 +777,7 @@ async function wach() {
   } catch { sperre = null; }
 }
 
-const leer = (laden, mehr) => ({ laden, selbst: false, abt: null, name: '', preis: '', notiz: '', menge: 1, abMenge: 1, pfand: 0, kasten: 0, einheit: 'stk', wie: 'preis', prozent: '', art: 'normal', ab: '', aktiv: 'nein', wann: 'diese', jede: false, ...mehr });
+const leer = (laden, mehr) => ({ laden, selbst: false, abt: null, name: '', preis: '', notiz: '', menge: 1, abMenge: 1, pfand: 0, kasten: 0, marke: null, einheit: 'stk', wie: 'preis', prozent: '', art: 'normal', ab: '', aktiv: 'nein', wann: 'diese', jede: false, ...mehr });
 const AKTION = {
   woche(d) { ansicht = d.id; zeige(); scrollTo(0, 0); },
   klapp(d) { merke({ offen: { ...geraet.offen, [d.id]: event.target.closest('button').getAttribute('aria-expanded') !== 'true' } }); zeige(); },
@@ -787,7 +788,7 @@ const AKTION = {
   },
   aendern(d) {
     const a = finde(d.id), feld = a.grund ?? a.mengenPreis ?? a.preis;
-    entwurf = { ...a, abMenge: a.abMenge ?? 1, pfand: a.pfand ?? 0, kasten: a.kasten ?? 0, zeig: zeigName(a), zuletzt: L.alsGanzes(a, L.letzterPreis(a.name, L.ladenVon(a, laeden), artikel, a.kg)), einheit: a.kg ? 'kg' : a.zusammen && L.istGetraenk(a.abt) ? 'alle' : 'stk', wie: a.prozent || a.rette ? 'prozent' : 'preis', war: { laden: L.ladenVon(a, laeden), art: a.art, prozent: a.prozent, rette: a.rette }, prozent: a.prozent ? L.zeigeZahl(a.prozent) : '', laden: L.ladenVon(a, laeden), ab: a.ab ? L.zeigeEuro(a.ab) : '', preis: feld ? L.zeigeEuro(L.alsGanzes(a, feld)) : '', aktiv: a.aktiv ? 'ja' : 'nein', wann: a.woche > L.montag() ? 'naechste' : 'diese' };
+    entwurf = { ...a, abMenge: a.abMenge ?? 1, pfand: a.pfand ?? 0, kasten: a.kasten ?? 0, marke: a.marke ?? null, zeig: zeigName(a), zuletzt: L.alsGanzes(a, L.letzterPreis(a.name, L.ladenVon(a, laeden), artikel, a.kg, a.marke)), einheit: a.kg ? 'kg' : a.zusammen && L.istGetraenk(a.abt) ? 'alle' : 'stk', wie: a.prozent || a.rette ? 'prozent' : 'preis', war: { laden: L.ladenVon(a, laeden), art: a.art, prozent: a.prozent, rette: a.rette }, prozent: a.prozent ? L.zeigeZahl(a.prozent) : '', laden: L.ladenVon(a, laeden), ab: a.ab ? L.zeigeEuro(a.ab) : '', preis: feld ? L.zeigeEuro(L.alsGanzes(a, feld)) : '', aktiv: a.aktiv ? 'ja' : 'nein', wann: a.woche > L.montag() ? 'naechste' : 'diese' };
     blatt(formular(zustand(), entwurf));
     zeigeZahlst();
     zeigePfand();
@@ -852,6 +853,16 @@ const AKTION = {
     $('f-abt').querySelector('[aria-pressed="true"]').focus();
   },
   menge(d) { entwurf.mengeSelbst = true; const um = entwurf.einheit === 'kg' ? 0.25 : 1; setzeMenge(Math.max(um, Math.min($('f-flaschen').hidden ? 99 : 999, entwurf.menge + um * Number(d.id)))); },
+  // Höchstens eins. Noch mal antippen wählt es wieder ab, dann ist die Marke egal
+  marke(d) {
+    const f = entwurf;
+    f.marke = f.marke === d.id ? null : d.id;
+    f.markeSelbst = true;
+    druecke('marke', f.marke);
+    if (f.marke) klappe('marke', false);
+    zeigeLetztenPreis();
+    zeigeWerte();
+  },
   pfand(d) { Object.assign(entwurf, { pfand: Number(d.id), pfandSelbst: true }); zeigePfand(); },
   // Beim Kasten steht der Preis für den ganzen Kasten am Regal. Wieder abgehakt, ist auch das zurück.
   kasten() {

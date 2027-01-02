@@ -1,7 +1,7 @@
 import { alsDatum, artikelDerWoche, gruppiere, istAlt, ladenVon, mengeText, pfandSumme, plusWochen, preisUndNotiz, reihenfolge, schaetzung, zeigeEuro } from '../logik.js';
 import { vollBei } from '../vorrat.js';
 import { abzug, inDerListe } from './coupon.js';
-import { PLUS, REGLER, TEILEN, esc, pfandPlus, rabattName, zeile } from './teile.js';
+import { PLUS, REGLER, TEILEN, esc, markeText, pfandPlus, rabattName, zeile } from './teile.js';
 
 const spanne = w => {
   const f = d => `${d.getDate()}.${d.getMonth() + 1}.`, von = alsDatum(w), bis = alsDatum(w);
@@ -20,7 +20,7 @@ export function teilText(z) {
   const { t } = z, offen = artikelDerWoche(z.artikel, z.ansicht, z.jetzt).filter(a => !a.done);
   const punkt = a => {
     const rabatt = a.art === 'normal' ? '' : ` (${rabattName(t, a)}${istAlt(a, z.jetzt) ? `, ${t('alt')}` : ''})`;
-    return `• ${a.kg || a.menge > 1 ? `${mengeText(a)} ` : ''}${[a.zeig, a.zusatz, preisUndNotiz(t, a)].filter(Boolean).join(', ')}${rabatt}`;
+    return `• ${a.kg || a.menge > 1 ? `${mengeText(a)} ` : ''}${[a.zeig, a.zusatz, markeText(t, a), preisUndNotiz(t, a)].filter(Boolean).join(', ')}${rabatt}`;
   };
   const teile = [...z.laeden, { id: 'allgemein', name: t('allgemein') }].map(l => {
     const hier = gruppiere(offen.filter(a => ladenVon(a, z.laeden) === l.id), reihenfolge(l, z.abteilungen)).flatMap(([, liste]) => liste);
